@@ -9,11 +9,13 @@
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
   const OBJETIVOS = {
-    definir: ['Definir', 'Menos gordura e músculo mais aparente'],
+    gordura: ['Emagrecer', 'Menos gordura e cintura menor'],
     massa: ['Ganhar massa', 'Mais músculo, sem exagero'],
-    gordura: ['Perder gordura', 'Emagrecer de forma saudável'],
-    postura: ['Manter e melhorar a postura', 'O corpo de hoje, mais firme'],
+    definir: ['Definir', 'Contorno dos músculos mais aparente'],
+    postura: ['Melhorar a postura', 'Mais ereto, com o mesmo corpo'],
   };
+  // Guardados juntos: "gordura+massa".
+  const nomesDosObjetivos = (texto) => String(texto || '').split('+').filter((o) => OBJETIVOS[o]).map((o) => OBJETIVOS[o][0]).join(', ');
   const ATIVIDADES = ['Musculação', 'Corrida', 'Caminhada', 'Bike', 'Natação', 'Funcional', 'Futebol', 'Dança', 'Yoga', 'Mobilidade', 'Alongamento'];
 
   /* ---------- textos ---------- */
@@ -313,7 +315,7 @@
       html += `<section class="bloco"><h2>${s.falhou ? 'A meta não saiu' : 'Meta na fila'}</h2><p>${s.falhou ? esc(s.falhou.replace(/\.?$/, '.')) : 'Falta abrir o gerador no PC. Ele cria a imagem em cerca de um minuto.'}</p>
         <details><summary>Fazer pelo app do Gemini</summary><p>Copie o prompt, mande no Gemini junto com a sua foto do antes e envie aqui a imagem que ele criar.</p>
         <div class="dois">${botao('copiar-prompt', 'Copiar prompt', 'suave')}${botao('meta-mao', 'Enviar a meta', 'suave')}</div></details>
-        ${elo('abrir', 'Trocar a foto de frente', 'data-form="antes"')}</section>`;
+        ${elo('abrir', 'Mudar o que a meta deve mostrar', 'data-form="outra-meta"')}<br>${elo('abrir', 'Trocar a foto de frente', 'data-form="antes"')}</section>`;
     } else if (s.meta && !s.escolha) {
       html += `<section class="bloco"><h2>Essa é a sua meta?</h2><p>Se aceitar, ela fica fixa até o fim. Se não gostou, peça outra e diga o que mudar.</p>
         <div class="dois">${botao('aceitar-meta', 'Aceitar esta meta', 'cheio')}${botao('abrir', 'Pedir outra', 'contorno', 'data-form="outra-meta"')}</div></section>`;
@@ -379,7 +381,7 @@
         ${item('Nome', esc(p.nome || ''), 'abrir', abrir('nome'))}
         ${item('Peso', kg ? `${String(kg).replace('.', ',')} kg` : 'informar', 'abrir', abrir('peso'))}
         ${item('Altura', p.altura ? `${p.altura} cm` : 'informar', 'abrir', abrir('altura'))}
-        ${item('Objetivo', p.objetivo && OBJETIVOS[p.objetivo] ? OBJETIVOS[p.objetivo][0] : 'escolher', 'abrir', abrir('objetivo'))}</ul>
+        ${item('Objetivo', nomesDosObjetivos(p.objetivo) || 'escolher', 'abrir', abrir('objetivo'))}</ul>
       <p class="mudo">Peso e altura não aparecem no app para ${esc(nomeDe(estado, R.outra(eu)))}. Na planilha, quem é dono dela consegue ver.</p>
       <h2 class="menor">Competição</h2><ul class="lista">
         ${item('Início', diaMes(c.inicio), 'abrir', abrir('datas'))}${item('Viagem', diaMes(c.viagem), 'abrir', abrir('datas'))}</ul>
@@ -394,7 +396,9 @@
 
   /* ---------- entrada ---------- */
   const campo = (rotulo, html, dica = '') => `<label class="campo"><span>${rotulo}</span>${html}${dica ? `<small>${dica}</small>` : ''}</label>`;
-  const radios = (nome, opcoes, atual) => `<div class="opcoes" role="radiogroup">${Object.entries(opcoes).map(([v, [t, d]]) => `<label><input type="radio" name="${nome}" value="${v}" ${v === atual ? 'checked' : ''} required><span><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span></label>`).join('')}</div>`;
+  const objetivos = (atual) => `<div class="opcoes" role="group">${Object.entries(OBJETIVOS).map(([v, [t, d]]) => `<label><input type="checkbox" name="objetivo" value="${v}" ${String(atual || '').split('+').includes(v) ? 'checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>
+        <p class="mudo">Pode marcar mais de um. A meta mostra só o que estiver marcado.</p>`;
+  const palavras = (valor) => campo('Com suas palavras (opcional)', `<input name="observacao" maxlength="200" autocomplete="off" value="${esc(valor || '')}" placeholder="Perder a barriga, sem ficar musculoso">`);
 
   function entrada(ctx) {
     const { estado, ui } = ctx;
@@ -429,7 +433,7 @@
     peso: (ctx) => ['Seu peso', `${campo('Peso em kg', numero('kg', R.pesoEm(ctx.estado, ctx.eu, ctx.hoje)), 'Vale a partir de hoje. A meta de água dos dias anteriores não muda.')}${fim('Salvar peso')}`],
     altura: (ctx) => ['Sua altura', `${campo('Altura em cm', numero('altura', (R.vivo(ctx.estado, 'pessoas', ctx.eu) || {}).altura))}${fim('Salvar altura')}`],
     nome: (ctx) => ['Seu nome', `${campo('Nome', `<input name="nome" required maxlength="20" autocomplete="off" value="${esc(nomeDe(ctx.estado, ctx.eu))}">`)}${fim('Salvar nome')}`],
-    objetivo: (ctx) => ['Seu objetivo', `${radios('objetivo', OBJETIVOS, (R.vivo(ctx.estado, 'pessoas', ctx.eu) || {}).objetivo)}${fim('Salvar objetivo')}`],
+    objetivo: (ctx) => ['Seu objetivo', `${objetivos((R.vivo(ctx.estado, 'pessoas', ctx.eu) || {}).objetivo)}${fim('Salvar objetivo')}`],
     datas: (ctx) => { const c = R.config(ctx.estado); return ['Datas', `<div class="dois">${campo('Início', `<input name="inicio" type="date" required value="${c.inicio}">`)}${campo('Dia da viagem', `<input name="viagem" type="date" required value="${c.viagem}">`)}</div><p class="mudo">Mudar as datas muda o placar dos dois.</p>${fim('Salvar datas')}`]; },
     agua: (ctx, dia, r) => ['Água', `<p>${dia === ctx.hoje ? 'Hoje' : 'Ontem'} você já marcou ${litros(r.ml)} L.</p>${campo('Total do dia, em ml', numero('ml', r.ml), 'Corrija o total ou escreva o valor novo.')}${fim('Salvar água')}`],
     sono: (ctx, dia, r) => {
@@ -455,7 +459,8 @@
     antes: (ctx) => {
       const p = R.vivo(ctx.estado, 'pessoas', ctx.eu) || {};
       return ['Foto do antes, de frente', `<ul class="dicas"><li>Corpo inteiro, de frente, braços soltos</li><li>Roupa de treino mais justa, a mesma que vai usar no fim</li><li>Fundo liso e luz de frente</li></ul>
-        <fieldset><legend>O que você quer até a viagem?</legend>${radios('objetivo', OBJETIVOS, p.objetivo)}</fieldset>
+        <fieldset><legend>O que você quer até a viagem?</legend>${objetivos(p.objetivo)}</fieldset>
+        ${palavras('')}
         <div class="dois">${campo('Altura em cm', numero('altura', p.altura))}${campo('Peso em kg', numero('kg', R.pesoEm(ctx.estado, ctx.eu, ctx.hoje)))}</div>
         <label class="aceite"><input type="checkbox" name="aceite" required><span>Tenho 18 anos ou mais e aceito que esta foto seja enviada ao Google para criar a imagem da meta. Ela fica guardada no Drive de quem criou a planilha.</span></label>
         <p class="erro" role="alert"></p>
@@ -463,7 +468,11 @@
     },
     depois: () => ['Foto do depois', `<ul class="dicas"><li>A mesma roupa e a mesma pose do antes</li><li>O mesmo lugar e a mesma luz, se der</li></ul><p class="erro" role="alert"></p>
         <div class="dois"><button class="btn cheio" value="camera">${icone('camera', 20)}Câmera</button><button class="btn contorno" value="galeria">Galeria</button></div>`],
-    'outra-meta': () => ['Pedir outra meta', `${campo('O que mudar?', '<input name="observacao" maxlength="200" autocomplete="off" placeholder="Menos músculo nos braços">', 'Opcional. O rosto, a roupa e a pose continuam os mesmos.')}${fim('Pedir outra')}`],
+    'outra-meta': (ctx) => {
+      const { pedido } = situacaoCorpo(ctx.estado, ctx.eu);
+      return ['O que a meta deve mostrar', `<fieldset><legend>O que você quer até a viagem?</legend>${objetivos((pedido || {}).objetivo)}</fieldset>
+        ${palavras((pedido || {}).observacao)}<p class="mudo">O rosto, a roupa e a pose continuam os mesmos.</p>${fim('Pedir esta meta')}`];
+    },
     conectar: () => ['Conectar a planilha', `${campo('Código de conexão', '<textarea name="codigo" rows="3" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="maceio:..."></textarea>')}
         <p class="mudo">Ainda não tem o código? Use o endereço e a chave que o script da planilha mostrou:</p>
         ${campo('Endereço que termina em /exec', '<input name="url" type="url" autocapitalize="off" autocomplete="off" spellcheck="false">')}

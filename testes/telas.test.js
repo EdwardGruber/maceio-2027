@@ -175,3 +175,22 @@ test('o depois de lado ou de costas não libera a votação sozinho', () => {
   ['p1', 'p2'].forEach((p) => { foto(e, p, 'antes', 'lado'); foto(e, p, 'depois', 'lado'); });
   assert.ok(!/data-acao="votar"/.test(meu(e, { hoje: '2027-07-05' })));
 });
+
+test('objetivos: dá para marcar mais de um, e o app mostra todos', () => {
+  const e = jogo();
+  e.pessoas.p1.objetivo = 'gordura+massa';
+  assert.match(T.ajustes(ctx(e)), /Emagrecer, Ganhar massa/);
+  const [, form] = T.FORMULARIOS.objetivo(ctx(e));
+  assert.equal((form.match(/type="checkbox" name="objetivo"/g) || []).length, 4);
+  assert.deepEqual([...form.matchAll(/name="objetivo" value="(\w+)" checked/g)].map((m) => m[1]), ['gordura', 'massa']);
+  e.pessoas.p1.objetivo = 'definir';
+  assert.match(T.ajustes(ctx(e)), /Definir/, 'o objetivo único de antes continua valendo');
+});
+
+test('com a meta na fila, dá para mudar o pedido sem tirar outra foto', () => {
+  const e = comFrente();
+  e.pedidos['p1|5'] = { id: 'p1|5', pessoa: 'p1', criadoEm: 5, foto: 'antes-frente-p1', objetivo: 'gordura', observacao: 'perder a "barriga"', atualizadoEm: 1 };
+  assert.match(meu(e), /data-form="outra-meta"/);
+  const [, form] = T.FORMULARIOS['outra-meta'](ctx(e));
+  assert.match(form, /value="perder a &quot;barriga&quot;"/);
+});

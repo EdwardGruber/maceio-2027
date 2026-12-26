@@ -133,6 +133,76 @@ test('a mudança tem de aparecer por cima da roupa', () => {
   });
 });
 
+/* A meta mostra só o que a pessoa escolheu: quem quer emagrecer não aparece musculoso. */
+const SEM_MUSCULO = /Não acrescente músculo/;
+const SEM_MARCAR = /Não marque músculos/;
+const SEM_EMAGRECER = /Não emagreça/;
+
+test('só emagrecer: nada de músculo a mais nem músculo marcado', () => {
+  const texto = com({ objetivo: 'gordura' });
+  assert.match(texto, SEM_MUSCULO);
+  assert.match(texto, SEM_MARCAR);
+  assert.match(texto, /não atlético/);
+  assert.doesNotMatch(texto, SEM_EMAGRECER);
+  assert.doesNotMatch(texto, /a mais de músculo|contorno|tornead|mais fortes/i);
+});
+
+test('só ganhar massa: não emagrece nem define', () => {
+  const texto = com({ objetivo: 'massa' });
+  assert.match(texto, SEM_EMAGRECER);
+  assert.match(texto, SEM_MARCAR);
+  assert.doesNotMatch(texto, SEM_MUSCULO);
+  assert.doesNotMatch(texto, /kg a menos/);
+});
+
+test('músculo cresce mais devagar do que a barriga some', () => {
+  const texto = com({ objetivo: 'gordura+massa', meses: 7 });
+  assert.match(texto, /cintura bem menores/);
+  assert.match(texto, /[Oo]mbros visivelmente mais largos/);
+  assert.match(com({ objetivo: 'massa', meses: 4 }), /[Oo]mbros um pouco mais largos/);
+});
+
+test('só definir: contorno sem aumentar músculo', () => {
+  const texto = com({ objetivo: 'definir' });
+  assert.match(texto, SEM_MUSCULO);
+  assert.match(texto, /contorno/i);
+  assert.doesNotMatch(texto, SEM_MARCAR);
+});
+
+test('só postura: o corpo é o mesmo', () => {
+  const texto = com({ objetivo: 'postura' });
+  [SEM_MUSCULO, SEM_MARCAR, SEM_EMAGRECER].forEach((r) => assert.match(texto, r));
+});
+
+test('dois objetivos somam, e só o que ficou de fora é proibido', () => {
+  const texto = com({ objetivo: 'gordura+massa' });
+  assert.match(texto, /cerca de \d+ kg a menos/);
+  assert.match(texto, /cerca de \d+ kg a mais de músculo/);
+  assert.match(texto, SEM_MARCAR);
+  assert.doesNotMatch(texto, SEM_MUSCULO);
+  assert.doesNotMatch(texto, SEM_EMAGRECER);
+  assert.doesNotMatch(texto, /não atlético/);
+  assert.doesNotMatch(texto, /mais finos/, 'braço não pode afinar e engrossar no mesmo pedido');
+  const tudo = com({ objetivo: 'gordura+massa+definir+postura' });
+  [SEM_MUSCULO, SEM_MARCAR, SEM_EMAGRECER].forEach((r) => assert.doesNotMatch(tudo, r));
+  assert.match(tudo, /coluna ereta/i);
+});
+
+test('a ordem não importa, e objetivo desconhecido é ignorado', () => {
+  assert.equal(com({ objetivo: 'massa+gordura' }), com({ objetivo: 'gordura+massa' }));
+  assert.equal(com({ objetivo: 'gordura+gordura+voar' }), com({ objetivo: 'gordura' }));
+  assert.equal(com({ objetivo: 'voar' }), com({ objetivo: 'postura' }));
+});
+
+test('todo prompt manda mostrar só o objetivo, já alcançado', () => {
+  ['gordura', 'massa', 'definir', 'postura', 'gordura+definir', undefined].forEach((objetivo) => {
+    const texto = com({ objetivo });
+    assert.match(texto, /já alcançado/);
+    assert.match(texto, /Mostre só isso/);
+    FIXAS.forEach((trecho) => assert.ok(texto.includes(trecho), `${objetivo}: ${trecho}`));
+  });
+});
+
 test('funciona como script comum de navegador', () => {
   const codigo = fs.readFileSync(path.join(__dirname, '..', 'prompt.js'), 'utf8');
   const janela = {};

@@ -116,6 +116,10 @@ Na primeira vez, cada aparelho conecta com URL e chave e diz qual das duas pesso
 
 **Como o `agy` 1.6.4 é chamado** (verificado): com a foto na pasta de trabalho, `agy -p "<instrução>" --mode accept-edits --model gemini-4-neon-low --output-format json`, com a entrada padrão fechada. A instrução manda usar a ferramenta de imagem uma vez, com a foto como referência e o nome `meta`, sem comandos de terminal (nesse modo eles são negados). A resposta é um JSON com `conversation_id` e `status`; a imagem sai em `~/.gemini/antigravity-cli/brain/<conversation_id>/meta_*.jpg`, em 864 × 1152. `status` `SUCCESS` não basta: sem o arquivo, é falha. Às vezes ele gera mais de uma imagem na mesma chamada (visto em 1 de 6): vale a mais recente.
 
+## Objetivos da meta (mudado em 2026-12-26)
+
+A pessoa marca um ou mais: emagrecer, ganhar massa, definir, melhorar a postura. A imagem mostra só o que foi marcado, já alcançado e realista para o prazo. O que não foi marcado é proibido no prompt: quem só quer emagrecer não aparece musculoso. Há um campo opcional para dizer com as próprias palavras, e dá para mudar o pedido sem tirar outra foto, enquanto a meta não foi aceita.
+
 ## Ângulos (acrescentado em 2026-12-26)
 
 Além da frente, cada pessoa pode tirar o antes e o depois de lado e de costas. São opcionais. A meta continua sendo uma imagem só, de frente, e só essa foto vai para o Gemini. Lado e costas do antes entram até abrir o depois. Só a frente libera a votação.

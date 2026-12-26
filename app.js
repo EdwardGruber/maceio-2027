@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const R = Regras;
-  const VERSAO = '1.1';
+  const VERSAO = '1.2';
   const CHAVE = 'maceio2027:v1';
   const ID_BACKUP = 'maceio-2027';
   const LIMITE_AGUA = 10000;
@@ -242,7 +242,7 @@
       if (R.pesoEm(banco.estado, eu, hoje()) !== f.kg) gravarPeso(f.kg);
     }
     gravar('corpo', { id, pessoa: eu, momento, angulo, foto, criadoEm: Date.now(), aceite: true });
-    if (paraMeta) pedirMeta(foto);
+    if (paraMeta) pedirMeta(foto, f.observacao);
     fecharFolha();
     ui.corpoDe = eu;
     ui.angulo = angulo;
@@ -457,6 +457,7 @@
   const inteiroDe = (texto) => { const t = String(texto).trim(); return /^(\d+|\d{1,3}(\.\d{3})+)$/.test(t) ? Number(t.replace(/\./g, '')) : null; };
   const lerPeso = (t) => { const kg = numeroDe(t); if (kg === null || kg < 30 || kg > 250) throw new Error('Escreva o peso em kg, entre 30 e 250.'); return Math.round(kg * 10) / 10; };
   const lerAltura = (t) => { let a = numeroDe(t); if (a !== null && a < 3) a *= 100; if (a === null || a < 120 || a > 230) throw new Error('Escreva a altura em centímetros, como 170.'); return Math.round(a); };
+  const lerObservacao = (t) => String(t || '').trim().slice(0, 200);
   const lerNome = (t) => { const n = String(t).trim().slice(0, 20); if (!n) throw new Error('Escreva o nome.'); return n; };
   function lerDatas(d) {
     if (!d.inicio || !d.viagem) throw new Error('Preencha as duas datas.');
@@ -471,7 +472,7 @@
     peso: (d) => { const kg = lerPeso(d.kg); fecharE(() => gravarPeso(kg)); },
     altura: (d) => { const altura = lerAltura(d.altura); fecharE(() => minhaPessoa({ altura })); },
     nome: (d) => { const nome = lerNome(d.nome); fecharE(() => minhaPessoa({ nome })); },
-    objetivo: (d) => { if (!d.objetivo) throw new Error('Escolha um objetivo.'); fecharE(() => minhaPessoa({ objetivo: d.objetivo })); },
+    objetivo: (d) => { if (!d.objetivo) throw new Error('Marque pelo menos um objetivo.'); fecharE(() => minhaPessoa({ objetivo: d.objetivo })); },
     datas: (d) => { const datas = lerDatas(d); fecharE(() => gravar('config', { ...banco.estado.config.jogo, ...datas })); },
     agua: (d) => {
       const ml = inteiroDe(d.ml);
@@ -512,15 +513,20 @@
       avisar(primeiro ? 'Treino postado, 3 pontos.' : 'Treino postado. O dia já valia os 3 pontos.');
     },
     antes: (d, origem) => {
-      if (!d.objetivo) throw new Error('Escolha o que você quer até a viagem.');
-      const dados = { objetivo: d.objetivo, altura: lerAltura(d.altura), kg: lerPeso(d.kg) };
+      if (!d.objetivo) throw new Error('Marque o que você quer até a viagem.');
+      const dados = { objetivo: d.objetivo, observacao: lerObservacao(d.observacao), altura: lerAltura(d.altura), kg: lerPeso(d.kg) };
       if (!d.aceite) throw new Error('Marque a caixa para continuar.');
       Object.assign(form, dados, { origem });
       escolherFoto(origem, mostrarPreviaCorpo);
     },
     depois: (d, origem) => { form.origem = origem; escolherFoto(origem, mostrarPreviaCorpo); },
     angulo: (d, origem) => ENVIOS.depois(d, origem),
-    'outra-meta': (d) => { const { antes } = minhaSituacao(); fecharE(() => pedirMeta(antes.foto, String(d.observacao || '').trim().slice(0, 200))); avisar('Pedido na fila. Abra o gerador no PC.'); },
+    'outra-meta': (d) => {
+      if (!d.objetivo) throw new Error('Marque pelo menos um objetivo.');
+      const { antes } = minhaSituacao();
+      fecharE(() => { minhaPessoa({ objetivo: d.objetivo }); pedirMeta(antes.foto, lerObservacao(d.observacao)); });
+      avisar('Pedido na fila. Abra o gerador no PC.');
+    },
     novo: (d) => {
       const datas = lerDatas(d);
       const nomes = { p1: lerNome(d.nome), p2: lerNome(d.outra) };
@@ -545,7 +551,11 @@
     erroNoForm('');
     const botao = e.submitter;
     try {
-      const r = envio(Object.fromEntries(new FormData(f)), botao && botao.value);
+      const campos = new FormData(f);
+      const dados = Object.fromEntries(campos);
+      // Várias caixas com o mesmo nome: fromEntries guardaria só a última.
+      if (campos.has('objetivo')) dados.objetivo = campos.getAll('objetivo').join('+');
+      const r = envio(dados, botao && botao.value);
       if (r && r.then) {
         if (botao) botao.disabled = true;
         await r;
