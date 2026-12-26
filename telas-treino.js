@@ -12,7 +12,7 @@
   const DIAS = ['', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
   const ELASTICOS = ['sem', 'leve', 'médio', 'forte'];
   const PASSO = { kg: 1, placa: 5, elastico: 1 };
-  const exercicio = (id) => B.EXERCICIOS[id] || { id, nome: id, dicas: [], erros: [], carga: null };
+  const exercicio = (id) => ({ id, nome: id, dicas: [], erros: [], carga: null, ...B.EXERCICIOS[id] });
   const vezes = (reps) => (/^\d+( a \d+)?$/.test(reps) ? `${reps} vezes` : reps);
   const relogio = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const botao = (acao, texto, classe = '', extra = '') => `<button type="button" class="btn ${classe}" data-acao="${acao}" ${extra}>${texto}</button>`;
