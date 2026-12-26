@@ -11,7 +11,7 @@
                              vai para a frente, fora do plano do desenho, e o braço parece mais curto.
    `passos: [{ em: 0.3, ... }]` são poses do meio do caminho, quando a linha reta entre começo e fim está errada.
    Movimento em ciclo (correr, alternar lados): `tempo: { ciclo: segundos }` e `pose: (p) => ({ ... })`, com p de 0 a 1
-   e a pose de p = 1 igual à de p = 0. */
+   e a pose de p = 1 igual à de p = 0; `faseEm: (p) => 'nome em fases'` troca o rótulo ao longo do ciclo. */
 (function (raiz) {
   'use strict';
   const L = { tronco: 72, pescoco: 12, cabeca: 17, braco: 40, antebraco: 38, coxa: 56, canela: 54, pe: 35 };
@@ -271,7 +271,7 @@
   const pressa = (x) => (Math.PI / 2) * Math.sin(Math.PI * x);
   /* Onde o movimento está no segundo `t`: { p: 0 a 1, fase, v: velocidade de p por segundo }. */
   function momento(ex, t) {
-    if (ex.tempo.ciclo) return { p: (t % ex.tempo.ciclo) / ex.tempo.ciclo, fase: 'ida', v: 1 / ex.tempo.ciclo };
+    if (ex.tempo.ciclo) { const p = (t % ex.tempo.ciclo) / ex.tempo.ciclo; return { p, fase: ex.faseEm ? ex.faseEm(p) : 'ida', v: 1 / ex.tempo.ciclo }; }
     const { base: parado, ida, topo, volta } = ex.tempo;
     let r = t % (parado + ida + topo + volta);
     if (r < parado) return { p: 0, fase: 'base', v: 0 };
