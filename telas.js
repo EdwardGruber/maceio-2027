@@ -366,6 +366,7 @@
       ${D.cena({ p1: 0, p2: 0, lider: null, fracao: 0.3, nomes: { p1: 'Você', p2: 'Ela/Ele' }, viagem: 'até a praia' })}`;
     const passos = {
       inicio: () => `${mar}<div class="conteudo">
+        ${ctx.instalado ? '' : `<div class="faixa">Primeiro, ponha o app na tela inicial. No iPhone, o que for feito aqui no navegador não aparece no app instalado. ${elo('abrir', 'Como instalar', 'data-form="instalar"')}</div>`}
         ${botao('passo', 'Começar a competição', 'cheio grande', 'data-passo="novo"')}
         ${botao('passo', 'Já tenho o código de conexão', 'contorno grande', 'data-passo="conectar"')}
         <p class="mudo">Quem começa define as datas e depois manda o código para a outra pessoa.</p></div>`,
