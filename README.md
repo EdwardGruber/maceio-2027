@@ -56,6 +56,18 @@ As imagens usam a cota da sua conta no Antigravity. Nos testes, ela acabou depoi
 
 A foto passa pelos servidores do Google para ser gerada; o app pede esse aceite antes. Se o Antigravity recusar ou estiver fora do ar, a tela Corpo tem **Fazer pelo app do Gemini**.
 
+## Planos de treino
+
+Cada pessoa pode ter um plano semanal, que aparece em **Hoje**. O app guia o treino exercício por exercício, com um boneco que mostra o movimento, bi-set, descanso cronometrado e a carga da última vez. Na corrida, uma voz avisa quando correr e quando andar.
+
+O repositório tem só os exercícios. **Os planos ficam na planilha**, porque dizem respeito a cada pessoa. Para enviar, monte um arquivo JSON fora do repositório, no formato que `treinos.js` confere, e rode:
+
+```bash
+node gerador/enviar-planos.mjs caminho/planos.json
+```
+
+Os bonecos mostram o movimento padrão e não substituem um profissional. Com dor ou lesão, procure um médico ou fisioterapeuta antes.
+
 ## Cuidar dos dados
 
 - **Backup:** Ajustes > Salvar backup. Guarda os registros, não as fotos, que ficam no Drive. Restaurar só devolve o que falta.

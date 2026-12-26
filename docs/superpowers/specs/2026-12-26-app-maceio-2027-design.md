@@ -124,6 +124,16 @@ A pessoa marca um ou mais: emagrecer, ganhar massa, definir, melhorar a postura.
 
 Além da frente, cada pessoa pode tirar o antes e o depois de lado e de costas. São opcionais. O gerador faz a meta de frente e, só das fotos com aceite próprio (`aceiteGoogle`), a de lado e a de costas, com a de frente como guia. A enviada à mão vence a do gerador. Tudo isso vale até abrir o depois, mesmo com a de frente já aceita. Cota esgotada interrompe a rodada, e o resto continua na fila. Lado e costas do antes entram até abrir o depois. Só a frente libera a votação.
 
+## Planos de treino (acrescentado em 2026-12-26)
+
+Cada pessoa pode ter um plano semanal, guardado em `planos` na planilha e visível só para ela no app. O repositório tem os exercícios (`exercicios-*.js`), o motor do boneco (`boneco.js`) e as regras (`treinos.js`), nunca o plano de alguém.
+
+- A semana conta a partir de uma segunda-feira escolhida pela pessoa. Semanas 1 e 2 e as leves (7, 12, 17...) têm uma série a menos.
+- No bi-set, os dois exercícios se emendam e o descanso vem depois do segundo.
+- A sessão em andamento fica no aparelho e continua de onde parou. Ao terminar, vira um registro em `sessoes`, com as cargas usadas.
+- O plano não muda os pontos: treino com foto continua valendo 3.
+- Cada movimento foi conferido por um modelo e corrigido por outro antes de entrar.
+
 ## Final
 
 Nos 7 dias antes da viagem, a tela Corpo libera a foto "depois". Com as duas prontas, cada um vota em quem chegou mais perto da própria meta. O voto fica escondido até os dois votarem. Votos iguais dão o título; votos diferentes, empate. O título das fotos é separado do placar de pontos e não soma nele.
