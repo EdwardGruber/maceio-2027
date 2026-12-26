@@ -16,7 +16,7 @@ Uma competição para duas pessoas até a viagem: treino com foto, água e sono 
 
 Cada dia pode ser preenchido ou corrigido até o fim do dia seguinte. Contam os dias do início até a véspera da viagem. No empate, vence quem tem mais dias de treino. O título das fotos é votado pelos dois e não soma no placar.
 
-No Corpo, a foto de frente vira a meta feita pelo Gemini. As de lado e de costas são opcionais, servem para comparar antes e depois e não vão para o Gemini.
+No Corpo, a foto de frente vira a meta feita pelo Gemini. As de lado e de costas são opcionais, servem para comparar antes e depois, e o gerador não as usa. Se quiser a meta delas também, o app tem o prompt de cada ângulo para usar no app do Gemini e o botão para enviar a imagem de volta.
 
 ## Instalar
 

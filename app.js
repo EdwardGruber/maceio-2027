@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const R = Regras;
-  const VERSAO = '1.2';
+  const VERSAO = '1.3';
   const CHAVE = 'maceio2027:v1';
   const ID_BACKUP = 'maceio-2027';
   const LIMITE_AGUA = 10000;
@@ -353,15 +353,37 @@
     comparar: (el) => { ui.comparar = el.dataset.par; desenhar(); },
     'usar-corpo': salvarCorpo,
     'repetir-corpo': () => escolherFoto(form.origem, mostrarPreviaCorpo),
-    'copiar-prompt': () => copiar(Prompt.montar(minhaSituacao().pedido), 'Prompt copiado. Mande junto com a foto do antes.'),
-    'meta-mao': () => {
+    'copiar-prompt': (el) => {
+      const { angulo } = el.dataset;
+      copiar(Prompt.montar({ ...minhaSituacao().pedido, angulo }), angulo === 'frente' ? 'Prompt copiado. Mande junto com a foto do antes.' : 'Prompt copiado. Mande com a foto do antes e a meta de frente.');
+    },
+    'salvar-foto': async (el) => {
+      const r = R.vivo(banco.estado, 'corpo', Telas.idCorpo(banco.eu, 'antes', el.dataset.angulo));
+      try {
+        const foto = r && await Fotos.arquivo(r.foto);
+        if (!foto) throw new Error('foto');
+        await entregar(`antes-${el.dataset.angulo}.jpg`, foto);
+      } catch (e) { avisar('Não consegui abrir a foto agora. Confira a internet e tente de novo.'); }
+    },
+    'meta-mao': (el) => {
+      const { angulo } = el.dataset;
       const { pedido } = minhaSituacao();
       escolherFoto('galeria', async (foto, previa) => {
         URL.revokeObjectURL(previa);
         try {
           const id = await guardarFoto('meta', foto);
-          gravar('metas', { id: pedido.id, pessoa: banco.eu, situacao: 'pronta', foto: id, origem: 'mao' });
+          let velha = null;
+          if (angulo === 'frente') gravar('metas', { id: pedido.id, pessoa: banco.eu, situacao: 'pronta', foto: id, origem: 'mao' });
+          else {
+            const idMeta = Telas.idCorpo(banco.eu, 'meta', angulo);
+            velha = R.vivo(banco.estado, 'corpo', idMeta);
+            gravar('corpo', { id: idMeta, pessoa: banco.eu, momento: 'meta', angulo, foto: id, criadoEm: Date.now(), origem: 'mao' });
+          }
+          Object.assign(ui, { corpoDe: banco.eu, angulo, comparar: 'antes-meta' });
           concluir();
+          scrollTo(0, 0);
+          avisar(`Meta ${Telas.DE_ANGULO[angulo]} guardada.`);
+          if (velha) Fotos.apagar([velha.foto]).catch(() => {});
         } catch (e) { avisar(textoDoErroDeFoto(e)); }
       });
     },
@@ -385,7 +407,7 @@
       salvar();
       desenhar();
     }),
-    backup: () => entregar(`backup-maceio-${hoje()}.json`, JSON.stringify({ app: ID_BACKUP, geradoEm: new Date().toISOString(), estado: semMedidasDaOutra() })),
+    backup: () => entregar(`backup-maceio-${hoje()}.json`, new Blob([JSON.stringify({ app: ID_BACKUP, geradoEm: new Date().toISOString(), estado: semMedidasDaOutra() })], { type: 'application/json' })),
     restaurar: () => { const c = $('#arquivo-backup'); c.value = ''; c.click(); },
   };
 
@@ -425,10 +447,9 @@
     return e;
   }
 
-  async function entregar(nome, texto) {
-    const blob = new Blob([texto], { type: 'application/json' });
-    // No iPhone, o app instalado não baixa arquivo direto: usa o menu de compartilhar.
-    if (navigator.standalone && navigator.canShare) {
+  async function entregar(nome, blob) {
+    // No iPhone, o app instalado não baixa arquivo direto: usa o menu de compartilhar, que também salva em Fotos.
+    if (ios && navigator.canShare) {
       const arquivo = new File([blob], nome, { type: blob.type });
       if (navigator.canShare({ files: [arquivo] })) { await navigator.share({ files: [arquivo] }).catch(() => {}); return; }
     }

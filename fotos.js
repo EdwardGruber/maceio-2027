@@ -185,6 +185,13 @@
     return emCurso.get(chave);
   }
 
+  /* A foto inteira, para salvar ou compartilhar. */
+  async function arquivo(id) {
+    await url(id, 'cheia');
+    const bytes = await transacao(['fotos'], 'readonly', (fotos) => fotos.get(id + '|cheia'));
+    return bytes ? new Blob([bytes], { type: 'image/jpeg' }) : null;
+  }
+
   /* Preenche os <img data-foto> que estão na tela. */
   function marcar(raizDom) {
     raizDom.querySelectorAll('img[data-foto]').forEach((img) => {
@@ -227,7 +234,7 @@
   }
 
   raiz.Fotos = {
-    preparar, guardar, apagar, pendentes, naFila, pronta, url, marcar, trocar, novoId,
+    preparar, guardar, apagar, pendentes, naFila, pronta, url, arquivo, marcar, trocar, novoId,
     usar(c) { conexao = c; faltou.clear(); },
     aoMudar(f) { avisarMudanca = f; },
   };

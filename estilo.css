@@ -60,6 +60,9 @@ h2 small { font: 600 13px var(--texto); }
 .cta svg { flex: none; }
 .cta + .elo { margin-top: -4px; }
 .dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tres .btn { padding: 8px 4px; }
+.bloco h3 { margin: 12px 0 6px; font: 700 15px/20px var(--texto); }
 .quatro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .quatro .btn { padding: 8px 2px; }
 .seta { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }

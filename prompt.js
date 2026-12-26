@@ -32,6 +32,11 @@
     return Array.from(limpa).slice(0, LIMITE_DA_OBSERVACAO).join('').trim();
   }
 
+  const VISTAS = {
+    lado: 'A foto de referência mostra a pessoa de lado: a imagem nova mantém exatamente essa vista, de perfil, virada para o mesmo lado.',
+    costas: 'A foto de referência mostra a pessoa de costas: a imagem nova mantém exatamente essa vista. O rosto não aparece.',
+  };
+
   const OBJETIVOS = ['gordura', 'massa', 'definir', 'postura'];
 
   /* "gordura+massa" -> os objetivos conhecidos, sempre na mesma ordem. Sem nenhum, vale "postura": é o que menos mexe no corpo. */
@@ -92,7 +97,7 @@
     return { alvo, muda, naoMuda, roupa };
   }
 
-  function montar({ objetivo, altura, kg, meses, observacao } = {}) {
+  function montar({ objetivo, altura, kg, meses, observacao, angulo } = {}) {
     const prazoEmMeses = Math.round(numero(meses, 0, 120) || 0);
     const prazo = prazoEmMeses < 1 ? 'menos de 1 mês' : prazoEmMeses === 1 ? '1 mês' : `${prazoEmMeses} meses`;
     const peso = numero(kg, 30, 300);
@@ -104,6 +109,7 @@
 
     return [
       `Edite a foto de referência para mostrar como fica o corpo desta mesma pessoa daqui a ${prazo}, com o objetivo dela já alcançado de forma saudável. O corpo muda só no que o objetivo pede; o resto da foto fica igual.`,
+      ...(VISTAS[angulo] ? [VISTAS[angulo], 'Se vier uma segunda imagem, ela é a meta já aprovada desta mesma pessoa, vista de frente: o corpo tem de ser o mesmo, agora visto deste ângulo. Use só como guia do corpo, sem copiar a vista dela.'] : []),
       '',
       `Objetivo que a pessoa escolheu: ${m.alvo.join('; e ')}.`,
       'O que muda no corpo:',

@@ -261,7 +261,7 @@
   function fotosDoAngulo(estado, p, s, angulo) {
     if (angulo === 'frente') return { antes: s.antes && s.antes.foto, meta: s.meta && s.meta.foto, depois: s.depois && s.depois.foto };
     const de = (momento) => { const r = R.vivo(estado, 'corpo', idCorpo(p, momento, angulo)); return r && r.foto; };
-    return { antes: de('antes'), depois: de('depois') };
+    return { antes: de('antes'), meta: de('meta'), depois: de('depois') };
   }
 
   function comparador(ctx, s, p) {
@@ -299,8 +299,21 @@
     const lista = ['lado', 'costas'].filter(pode);
     if (!lista.length) return '';
     return `<section class="bloco"><h2>${momento === 'antes' ? 'Lado e costas' : 'Depois, de lado e de costas'}</h2>
-      <p>${momento === 'antes' ? 'Opcionais, para comparar com o depois. Estas não vão para o Gemini.' : 'A mesma pose do antes, para comparar.'}</p>
+      <p>${momento === 'antes' ? 'Opcionais, para comparar com o depois. O gerador do PC não usa estas.' : 'A mesma pose do antes, para comparar.'}</p>
       <div class="dois">${lista.map((a) => botao('abrir', `${tem(momento, a) ? 'Trocar' : 'Tirar'} ${DE_ANGULO[a]}`, tem(momento, a) ? 'contorno' : 'suave', `data-form="angulo" data-momento="${momento}" data-angulo="${a}"`)).join('')}</div></section>`;
+  }
+
+  const noGemini = (a, enviar) => `<div class="tres">${botao('salvar-foto', 'Salvar foto', 'suave', `data-angulo="${a}"`)}${botao('copiar-prompt', 'Copiar prompt', 'suave', `data-angulo="${a}"`)}${botao('meta-mao', enviar, 'cheio', `data-angulo="${a}"`)}</div>`;
+
+  /* O gerador do PC só faz a meta de frente. As outras são feitas no app do Gemini, até abrir o depois. */
+  function metasDosAngulos(ctx, s) {
+    const { estado, eu } = ctx;
+    if (!s.meta || !s.pedido || R.liberaDepois(estado, ctx.hoje)) return '';
+    const lista = ['lado', 'costas'].filter((a) => R.vivo(estado, 'corpo', idCorpo(eu, 'antes', a)));
+    if (!lista.length) return '';
+    return `<section class="bloco"><h2>Meta ${lista.map((a) => DE_ANGULO[a]).join(' e ')}</h2>
+      <p>No app do Gemini, mande a foto do antes, a meta de frente e o prompt. Depois, envie aqui a imagem que ele criar.</p>
+      ${lista.map((a) => `<h3>${ANGULOS[a]}</h3>${noGemini(a, R.vivo(estado, 'corpo', idCorpo(eu, 'meta', a)) ? 'Trocar a meta' : 'Enviar a meta')}`).join('')}</section>`;
   }
 
   function passosDoDono(ctx, s) {
@@ -313,14 +326,14 @@
     let html = '';
     if (s.naFila) {
       html += `<section class="bloco"><h2>${s.falhou ? 'A meta não saiu' : 'Meta na fila'}</h2><p>${s.falhou ? esc(s.falhou.replace(/\.?$/, '.')) : 'Falta abrir o gerador no PC. Ele cria a imagem em cerca de um minuto.'}</p>
-        <details><summary>Fazer pelo app do Gemini</summary><p>Copie o prompt, mande no Gemini junto com a sua foto do antes e envie aqui a imagem que ele criar.</p>
-        <div class="dois">${botao('copiar-prompt', 'Copiar prompt', 'suave')}${botao('meta-mao', 'Enviar a meta', 'suave')}</div></details>
+        <details><summary>Fazer pelo app do Gemini</summary><p>Salve a foto, mande no Gemini junto com o prompt e envie aqui a imagem que ele criar.</p>
+        ${noGemini('frente', 'Enviar a meta')}</details>
         ${elo('abrir', 'Mudar o que a meta deve mostrar', 'data-form="outra-meta"')}<br>${elo('abrir', 'Trocar a foto de frente', 'data-form="antes"')}</section>`;
     } else if (s.meta && !s.escolha) {
       html += `<section class="bloco"><h2>Essa é a sua meta?</h2><p>Se aceitar, ela fica fixa até o fim. Se não gostou, peça outra e diga o que mudar.</p>
         <div class="dois">${botao('aceitar-meta', 'Aceitar esta meta', 'cheio')}${botao('abrir', 'Pedir outra', 'contorno', 'data-form="outra-meta"')}</div></section>`;
     }
-    html += outrosAngulos(ctx, s, 'antes');
+    html += metasDosAngulos(ctx, s) + outrosAngulos(ctx, s, 'antes');
     if (R.liberaDepois(estado, ctx.hoje)) {
       html += s.depois
         ? (R.vivo(estado, 'votos', eu) ? '' : `<section class="bloco linha"><p>Foto do depois enviada.</p>${elo('abrir', 'Trocar', 'data-form="depois"')}</section>`)

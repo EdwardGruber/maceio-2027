@@ -194,3 +194,43 @@ test('com a meta na fila, dá para mudar o pedido sem tirar outra foto', () => {
   const [, form] = T.FORMULARIOS['outra-meta'](ctx(e));
   assert.match(form, /value="perder a &quot;barriga&quot;"/);
 });
+
+/* ---------- meta de lado e de costas ---------- */
+const comMeta = () => {
+  const e = comFrente();
+  e.pedidos['p1|5'] = { id: 'p1|5', pessoa: 'p1', criadoEm: 5, foto: 'antes-frente-p1', objetivo: 'gordura', atualizadoEm: 1 };
+  e.metas['p1|5'] = { id: 'p1|5', pessoa: 'p1', situacao: 'pronta', foto: 'meta-aaaaaaaa', atualizadoEm: 1 };
+  return e;
+};
+const envia = (a) => new RegExp(`data-acao="meta-mao" data-angulo="${a}"`);
+
+test('meta de lado e de costas: só para o ângulo que tem foto do antes, e depois da meta de frente', () => {
+  const semMeta = comFrente();
+  foto(semMeta, 'p1', 'antes', 'lado');
+  assert.doesNotMatch(meu(semMeta), envia('lado'));
+  const e = comMeta();
+  foto(e, 'p1', 'antes', 'lado');
+  assert.match(meu(e), envia('lado'));
+  assert.doesNotMatch(meu(e), envia('costas'));
+});
+
+test('meta de lado entra mesmo com a de frente já aceita, e fecha quando o depois abre', () => {
+  const e = comMeta();
+  foto(e, 'p1', 'antes', 'lado');
+  e.escolhas.p1 = { id: 'p1', pessoa: 'p1', meta: 'p1|5', atualizadoEm: 1 };
+  assert.match(meu(e), envia('lado'));
+  assert.doesNotMatch(meu(e, { hoje: '2027-07-05' }), envia('lado'));
+});
+
+test('na aba de lado, compara antes, meta e depois daquele lado; a outra pessoa também vê', () => {
+  const e = comMeta();
+  ['antes', 'meta', 'depois'].forEach((m) => foto(e, 'p1', m, 'lado'));
+  const lado = meu(e, { ui: { angulo: 'lado', comparar: 'antes-meta' } });
+  assert.match(lado, /data-foto="meta-lado-p1"/);
+  assert.match(lado, /data-par="antes-meta"/);
+  assert.match(lado, /data-par="depois-meta"/);
+  assert.doesNotMatch(lado, /data-foto="meta-aaaaaaaa"/);
+  const daOutra = T.corpo(ctx(e, { eu: 'p2', ui: { corpoDe: 'p1', angulo: 'lado', comparar: 'antes-meta' } }));
+  assert.match(daOutra, /data-foto="meta-lado-p1"/);
+  assert.doesNotMatch(daOutra, /data-acao="(meta-mao|salvar-foto|copiar-prompt)"/);
+});

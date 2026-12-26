@@ -203,6 +203,18 @@ test('todo prompt manda mostrar só o objetivo, já alcançado', () => {
   });
 });
 
+test('prompt de lado e de costas: mantém a vista e usa a meta de frente como guia do corpo', () => {
+  const lado = com({ angulo: 'lado' });
+  assert.match(lado, /de lado/);
+  assert.match(lado, /segunda imagem/);
+  const costas = com({ angulo: 'costas' });
+  assert.match(costas, /de costas/);
+  assert.match(costas, /rosto não aparece/i);
+  [lado, costas].forEach((t) => FIXAS.forEach((trecho) => assert.ok(t.includes(trecho), trecho)));
+  [undefined, 'frente', 'cima'].forEach((angulo) => assert.equal(com({ angulo }), com({})));
+  assert.doesNotMatch(com({}), /segunda imagem/);
+});
+
 test('funciona como script comum de navegador', () => {
   const codigo = fs.readFileSync(path.join(__dirname, '..', 'prompt.js'), 'utf8');
   const janela = {};
