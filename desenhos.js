@@ -67,7 +67,7 @@
     const barcos = { p1: barco('p1', pos.p1, nomes.p1, p1), p2: barco('p2', pos.p2, nomes.p2, p2) };
     const ordem = lider === 'p1' ? ['p1', 'p2'] : ['p2', 'p1'];
     return `<svg class="cena" role="img" aria-label="${esc(`Corrida de jangadas até a praia: ${nomes.p1} com ${p1} pontos, ${nomes.p2} com ${p2} pontos`)}" viewBox="0 0 390 240">
-      <path fill="var(--mar)" d="M0 0h390v216H0z"/>
+      <path fill="#fff" d="M0 200h390v40H0z"/><path fill="var(--mar)" d="M0 0h390v212H0z"/>
       <path fill="var(--raso)" d="M0 198q32.5-12 65 0t65 0 65 0 65 0 65 0 65 0v26q-32.5 14-65 0t-65 0-65 0-65 0-65 0-65 0z"/>
       <path fill="#fff" d="M390 24Q322 48 312 112q-8 64-40 128h118zM22 96h30v4H22zM228 178h36v4h-36zM268 92h26v4h-26z"/>
       <path d="M348 128q-5-30-1-56h5q-3 28 4 56z"/>

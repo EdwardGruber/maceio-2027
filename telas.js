@@ -134,10 +134,10 @@
         ${botao('ir', antesDoInicio ? 'Ir para Corpo' : 'Ver o Placar', 'suave', `data-vista="${antesDoInicio ? 'corpo' : 'placar'}"`)}</section>`;
 
     const podeOntem = R.podeEditar(estado, ontem, ctx.hoje);
-    return `<header class="topo mar"><h1>${titulo}</h1>
+    return `<div class="fundo-mar"><header class="topo"><h1>${titulo}</h1>
         <div class="linha"><p>${diaExtenso(ctx.hoje)}</p>${editavel ? `<p class="pilula">${dia === ctx.hoje ? 'Hoje' : 'Ontem'} ${r.pontos} de ${R.PONTOS_DO_DIA}</p>` : ''}</div>
         <p class="frase">${frasePlacar(estado, placar, acabou)}</p></header>
-      ${D.cena({ ...placar, fracao, nomes: { p1: nomeDe(estado, 'p1'), p2: nomeDe(estado, 'p2') }, viagem: diaMes(c.viagem) })}
+      ${D.cena({ ...placar, fracao, nomes: { p1: nomeDe(estado, 'p1'), p2: nomeDe(estado, 'p2') }, viagem: diaMes(c.viagem) })}</div>
       <div class="conteudo">${faixaFila(ctx)}
       ${editavel && dia !== ctx.hoje ? `<p class="faixa">Você está preenchendo ${diaExtenso(dia)}. Fecha hoje à meia-noite.</p>` : ''}
       ${corpo}
@@ -214,11 +214,12 @@
     const dados = Object.fromEntries(lados.map((x) => [x, { seq: R.sequencia(estado, x, ctx.hoje), dias: R.diasDeTreino(estado, x, ctx.hoje), ...R.medias(estado, x, ctx.hoje) }]));
     const linha = (rotulo, campo, formato) => {
       const v = lados.map((x) => dados[x][campo]);
-      const maior = v[0] === v[1] ? -1 : v[0] === null ? 1 : v[1] === null ? 0 : v[0] > v[1] ? 0 : 1;
+      const iguais = v[0] === v[1] || (v[0] !== null && v[1] !== null && formato(v[0]) === formato(v[1]));
+      const maior = iguais ? -1 : v[0] === null ? 1 : v[1] === null ? 0 : v[0] > v[1] ? 0 : 1;
       return `<tr><th scope="row">${rotulo}</th>${v.map((n, i) => `<td>${i === maior ? '<b>' : ''}${n === null ? '–' : formato(n)}${i === maior ? '</b>' : ''}</td>`).join('')}</tr>`;
     };
     const emJogo = R.diaVale(estado, ctx.hoje);
-    return `<header class="topo mar"><div class="linha"><h1>Placar</h1><p>${ctx.hoje >= c.viagem ? 'Resultado final' : `Desde ${diaMes(c.inicio)}`}</p></div>
+    return `<header class="topo"><div class="linha"><h1>Placar</h1><p>${ctx.hoje >= c.viagem ? 'Resultado final' : `Desde ${diaMes(c.inicio)}`}</p></div>
         <div class="dupla">${lados.map((x) => `<div><p class="quem">${vela(x)}${nomes[x]}${p.lider === x ? `<span class="pilula">${p.criterio === 'dias' ? 'mais treinos' : `${p.diferenca} à frente`}</span>` : ''}</p><p class="total">${p[x]}</p></div>`).join('')}</div></header>${onda}
       <div class="conteudo">
       ${emJogo ? `<section class="bloco linha"><h2 class="menor">Esta semana</h2><p class="semana">${lados.map((x) => `<span>${nomes[x]} <b>${R.pontosDaSemana(estado, x, seg, ctx.hoje)}</b></span>`).join('')}</p></section>` : ''}
@@ -362,11 +363,11 @@
 
   function entrada(ctx) {
     const { estado, ui } = ctx;
-    const mar = `<header class="topo mar alto"><h1>Maceió 2027</h1><p>Treino, água e sono, um contra o outro, até a viagem.</p></header>
-      ${D.cena({ p1: 0, p2: 0, lider: null, fracao: 0.3, nomes: { p1: 'Você', p2: 'Ela/Ele' }, viagem: 'até a praia' })}`;
+    const mar = `<div class="fundo-mar"><header class="topo alto"><h1>Maceió 2027</h1><p>Treino, água e sono, um contra o outro, até a viagem.</p></header>
+      ${D.cena({ p1: 0, p2: 0, lider: null, fracao: 0.3, nomes: { p1: 'Eu', p2: 'Você' }, viagem: 'até a praia' })}</div>`;
     const passos = {
       inicio: () => `${mar}<div class="conteudo">
-        ${ctx.instalado ? '' : `<div class="faixa">Primeiro, ponha o app na tela inicial. No iPhone, o que for feito aqui no navegador não aparece no app instalado. ${elo('abrir', 'Como instalar', 'data-form="instalar"')}</div>`}
+        ${ctx.instalado ? '' : `<div class="faixa">Primeiro, ponha o app na tela inicial. No iPhone, o que for feito aqui no navegador não aparece no app instalado.<br>${elo('abrir', 'Como instalar', 'data-form="instalar"')}</div>`}
         ${botao('passo', 'Começar a competição', 'cheio grande', 'data-passo="novo"')}
         ${botao('passo', 'Já tenho o código de conexão', 'contorno grande', 'data-passo="conectar"')}
         <p class="mudo">Quem começa define as datas e depois manda o código para a outra pessoa.</p></div>`,

@@ -386,6 +386,12 @@
     e.target.closest('.palco').style.setProperty('--corte', ui.corte + '%');
   });
 
+  /* A moldura da tela Corpo segue a proporção da foto, para não cortar cabeça nem pés. */
+  document.addEventListener('load', (e) => {
+    const palco = e.target.closest && e.target.closest('.palco');
+    if (palco && !palco.style.aspectRatio) palco.style.aspectRatio = String(Math.max(0.5, Math.min(1, e.target.naturalWidth / e.target.naturalHeight)));
+  }, true);
+
   async function copiar(texto, aviso) {
     try {
       await navigator.clipboard.writeText(texto);
