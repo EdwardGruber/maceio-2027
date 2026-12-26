@@ -48,6 +48,8 @@ Precisa do [Node](https://nodejs.org) 20 ou mais novo e do Antigravity CLI (`agy
 2. Abra `gerador/Gerar metas.cmd` com dois cliques. Na primeira vez, cole o código de conexão.
 3. Ele gera a meta de cada foto do antes que estiver na fila, em cerca de um minuto cada, e devolve ao app.
 
+As imagens usam a cota da sua conta no Antigravity. Nos testes, ela acabou depois de cerca de dez imagens e voltou em algumas horas; o gerador avisa quando isso acontece, e o pedido continua na fila.
+
 A foto passa pelos servidores do Google para ser gerada; o app pede esse aceite antes. Se o Antigravity recusar ou estiver fora do ar, a tela Corpo tem **Fazer pelo app do Gemini**.
 
 ## Cuidar dos dados

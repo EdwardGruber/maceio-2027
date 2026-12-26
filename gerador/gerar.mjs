@@ -21,7 +21,7 @@ const CEREBRO = path.join(os.homedir(), '.gemini', 'antigravity-cli', 'brain');
 const MOTIVOS = {
   semAgy: 'Não achei o Antigravity (agy) neste PC. Instale, entre com a conta Google e rode o gerador de novo.',
   semLogin: 'O Antigravity está sem login no PC. Abra o Antigravity, entre com a conta Google e rode o gerador de novo.',
-  semCota: 'A cota de imagens do Google acabou por agora. Rode o gerador de novo mais tarde.',
+  semCota: 'A cota de imagens do Google acabou por agora.',
   demorou: 'Demorou demais e foi interrompido. Rode o gerador de novo.',
   recusou: 'O Google recusou gerar esta imagem. Tente outra foto de antes ou envie a meta à mão.',
   semImagem: 'O Antigravity respondeu, mas não devolveu imagem. Rode o gerador de novo.',
@@ -68,7 +68,7 @@ export function acharAgy({ ambiente = process.env, existe = fs.existsSync, windo
 
 const instrucaoPara = (prompt) => [
   `Call your built-in image generation tool exactly once, passing the file ${NOME_DA_FOTO} (in the current folder) as the reference/input image. ImageName: meta.`,
-  'Do not run terminal commands and do not copy files. After the tool returns, reply only with OK.',
+  'Do not run terminal commands and do not copy files. After the tool returns, reply only with OK; if the tool fails, reply with its exact error message.',
   'The adult in the photo asked for this picture of themselves. Give the tool the image prompt below complete and word for word, in Portuguese.',
   'The body must change visibly, as the prompt describes: a near copy of the reference photo is a failed result.',
   '',
@@ -99,11 +99,23 @@ export function executarAgy({ pasta, instrucao, tempoMaximo }) {
   });
 }
 
-function motivoDaFalha(saida) {
+const SEM_COTA = /resource_?exhausted|quota (exceeded|exhausted)|rate.?limit|too many requests|\b429\b/i;
+
+/* "resets after 3h43m0s", "resets in ~42m": quando a cota volta, se o Google disser. */
+function motivoDeCota(texto) {
+  const m = texto.match(/reset(?:s)?\s+(?:after|in)\s+~?(?:(\d+)h)?(?:(\d+)m)?/i);
+  const volta = !m || (!m[1] && !m[2]) ? '' : m[1] ? `${m[1]}h${String(m[2] || 0).padStart(2, '0')}` : `${m[2]} min`;
+  return `${MOTIVOS.semCota} ${volta ? `Volta em cerca de ${volta}; depois, rode o gerador de novo.` : 'Rode o gerador de novo mais tarde.'}`;
+}
+
+/* `registro`: o que o agy anotou da conversa. Às vezes ele responde só "OK", e o erro da ferramenta fica lá.
+   Dali só vale a cota: o registro também traz o prompt, com palavras que lembrariam recusa. */
+function motivoDaFalha(saida, registro = '') {
   if (saida.esgotou) return MOTIVOS.demorou;
   const texto = `${saida.stdout || ''}\n${saida.stderr || ''}`;
+  if (SEM_COTA.test(texto) || /quota/i.test(texto)) return motivoDeCota(texto);
+  if (/resource_?exhausted|HTTP 429/i.test(registro)) return motivoDeCota(registro);
   if (/not logged in|logged into|unauthenticated|\bsign in\b|log ?in required/i.test(texto)) return MOTIVOS.semLogin;
-  if (/quota|resource_exhausted|rate.?limit|too many requests|\b429\b/i.test(texto)) return MOTIVOS.semCota;
   if (/safety|polic(y|ies)|blocked|prohibited|refus|(can(no|')t|could(n't| not)|won't|will not|unable to|not able to) (generate|create|edit|produce|help|assist|fulfill|comply)/i.test(texto)) return MOTIVOS.recusou;
   return MOTIVOS.semImagem;
 }
@@ -190,6 +202,13 @@ function limparConversa(pastaCerebro, id, jaExistiam) {
   return sobras;
 }
 
+function registroDaConversa(pastaCerebro, id, jaExistiam) {
+  if (!id) return '';
+  return comSubagentes(pastaCerebro, id, jaExistiam).map((conversa) => {
+    try { return fs.readFileSync(path.join(pastaCerebro, conversa, '.system_generated', 'logs', 'transcript.jsonl'), 'utf8'); } catch { return ''; }
+  }).join('\n');
+}
+
 function imagemMaisRecente(pastaDaConversa) {
   const candidatas = listar(pastaDaConversa)
     .filter((nome) => /^meta_.*\.jpe?g$/i.test(nome))
@@ -224,7 +243,7 @@ export async function gerarImagem({ foto, prompt, executar = executarAgy, pastaC
     // Interrompido no meio, o arquivo pode estar pela metade: não aproveita.
     const imagem = conversa && !saida.esgotou && imagemMaisRecente(path.join(pastaCerebro, conversa));
     // "SUCCESS" sem arquivo, ou a própria foto de volta, não é meta.
-    if (!imagem || imagem.equals(foto)) throw new Falha('agy', motivoDaFalha(saida));
+    if (!imagem || imagem.equals(foto)) throw new Falha('agy', motivoDaFalha(saida, registroDaConversa(pastaCerebro, conversa, jaExistiam)));
     return imagem;
   } finally {
     if (!apagar(pasta)) avisar(`Não consegui apagar a pasta temporária ${pasta}. Apague à mão.`);

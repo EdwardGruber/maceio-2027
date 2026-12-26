@@ -196,6 +196,31 @@ test('imagem: o motivo da falha sai em português de gente', async (t) => {
   }
 });
 
+/* Visto na máquina em 2026-12-26: o agy responde só "OK", e o erro 429 fica no registro da conversa. */
+test('imagem: cota esgotada é reconhecida no registro da conversa, com a hora em que volta', async (t) => {
+  const { gerarImagem } = await carregar();
+  const com = async (dono, linha) => {
+    const casa = casaFalsa(t);
+    const base = agyFalso(casa, { imagens: [] });
+    const executar = async (o) => {
+      const r = await base(o);
+      const logs = path.join(casa.cerebro, dono, '.system_generated', 'logs');
+      fs.mkdirSync(logs, { recursive: true });
+      fs.writeFileSync(path.join(logs, 'transcript.jsonl'), JSON.stringify({ content: linha }) + '\n');
+      return r;
+    };
+    let motivo = '';
+    await assert.rejects(gerarImagem({ foto: FOTO, prompt: 'p', executar, pastaCerebro: casa.cerebro }), (erro) => { motivo = erro.motivo; return true; });
+    conversaSumiu(casa);
+    return motivo;
+  };
+  assert.match(await com(ID_A, 'HTTP 429 RESOURCE_EXHAUSTED: capacity exhausted; quota resets after 3h43m0s'), /cota.*Volta em cerca de 3h43/);
+  assert.match(await com(ID_SUB, 'transport error (ResourceExhausted, HTTP 429): Your quota will reset after 3h42m54s.'), /cota.*Volta em cerca de 3h42/);
+  assert.match(await com(ID_SUB, 'HTTP 429 RESOURCE_EXHAUSTED, quota resets in ~42m'), /cota.*Volta em cerca de 42 min/);
+  assert.match(await com(ID_SUB, 'HTTP 429 RESOURCE_EXHAUSTED'), /cota.*mais tarde/);
+  assert.match(await com(ID_A, 'nada de especial'), /não devolveu imagem/);
+});
+
 test('imagem: sem o agy no PC, diz isso e apaga a pasta temporária', async (t) => {
   const { gerarImagem } = await carregar();
   const casa = casaFalsa(t);
