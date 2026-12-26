@@ -70,6 +70,7 @@ h2 small { font: 600 13px var(--texto); }
 .cena { display: block; width: 100%; margin-top: -30px; fill: var(--tinta); font-family: var(--titulo); font-weight: 900; text-anchor: middle; overflow: hidden; }
 .cena .barco { transition: transform .7s ease-out; transform-box: view-box; transform-origin: 0 0; }
 .cena-lugar { font-size: 15px; }
+.barco-nome { font-family: var(--texto); font-weight: 700; }
 .cena-data { font: 600 12px var(--texto); }
 
 /* ---------- hoje ---------- */

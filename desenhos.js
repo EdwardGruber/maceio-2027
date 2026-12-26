@@ -58,7 +58,7 @@
       <path d="M9 112h82a5 5 0 0 1 0 10H9a5 5 0 0 1 0-10z"/>
       <path fill="var(--${pessoa})" d="M66 4l-4 100q-32 8-60-8Q20 40 66 4z"/>
       ${pessoa === 'p2' ? '<circle cx="50" cy="40" r="7" fill="#fff"/>' : ''}
-      <text x="42" y="66" font-size="${tamanhoDoNome(curto)}" fill="${cor}">${esc(curto)}</text>
+      <text class="barco-nome" x="42" y="66" font-size="${tamanhoDoNome(curto)}" fill="${cor}">${esc(curto)}</text>
       <text x="37" y="95" font-size="22" fill="${cor}">${pontos}</text></g>`;
   }
 
