@@ -2,6 +2,8 @@
 
 Uma competição para duas pessoas até a viagem: treino com foto, água e sono valem pontos, e no fim cada uma compara o corpo de antes, a meta e o de depois.
 
+**App:** <https://edwardgruber.github.io/maceio-2027/>
+
 É um app de celular (PWA) que funciona sem internet. O código é público; **os dados não**: registros ficam numa planilha Google e fotos numa pasta privada do Drive de quem instala. Este repositório não tem foto, nome, peso, endereço de planilha nem chave.
 
 ## Pontos
@@ -29,7 +31,7 @@ Cada dia pode ser preenchido ou corrigido até o fim do dia seguinte. Contam os 
 
 ### 2. O primeiro celular
 
-1. Abra o endereço do app e **instale na tela inicial antes de tudo**:
+1. Abra <https://edwardgruber.github.io/maceio-2027/> e **instale na tela inicial antes de tudo**:
    - iPhone (Safari): Compartilhar > **Adicionar à Tela de Início**.
    - Android (Chrome): menu de três pontos > **Instalar app**.
 2. Abra pelo ícone novo, toque em **Começar a competição** e preencha nomes e datas.

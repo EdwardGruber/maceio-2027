@@ -569,7 +569,9 @@
     try {
       r = await Sincronia.chamar({ url, chave, corpo: { desde: 0, mudancas: [] }, buscar: (u, o) => fetch(u, o) });
     } catch (e) {
-      throw new Error(e.message === 'chave' ? 'A planilha recusou a chave. Confira se ela foi copiada inteira.' : mensagemSinc(e));
+      // Endereço errado ou implantação restrita chegam aqui como falta de rede: o Google responde sem liberar a leitura.
+      const primeira = { chave: 'A planilha recusou a chave. Confira se ela foi copiada inteira.', rede: 'Não consegui falar com a planilha. Confira a internet, o endereço e se a implantação está com Quem pode acessar: Qualquer pessoa.' };
+      throw new Error(primeira[e.message] || mensagemSinc(e));
     }
     const nova = { url, chave, desde: r.seq, ultima: Date.now() };
     const daPlanilha = R.estadoNovo();
