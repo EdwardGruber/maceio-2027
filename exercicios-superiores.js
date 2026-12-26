@@ -2,7 +2,7 @@
 (function (raiz) {
   'use strict';
   const B = typeof module !== 'undefined' && module.exports ? require('./boneco.js') : raiz.Boneco;
-  const { L, COR, n, rad, soma, vezes, dist, rumo, ponto, base, bola, fuso, forma, banco, CABECA_HALTER, roupaDe } = B.pecas;
+  const { L, COR, n, rad, soma, vezes, dist, rumo, ponto, base, bola, fuso, forma, banco, CABECA_HALTER, bracoSolto, borda } = B.pecas;
   const PISO = 290;
 
   /* ---------- braço por ângulos ----------
@@ -48,16 +48,10 @@
   /* ---------- braço desenhado aqui ----------
      De lado o motor não encurta o braço, e há movimentos em que o cotovelo abre para o lado, para fora do desenho
      (supino, puxada para o rosto). Neles a pose traz o cotovelo e o pulso já achatados de lado (`cot`, `pulso`),
-     calculados em três dimensões: [para onde o boneco olha, para baixo, para fora]. O braço do motor fica guardado,
-     deitado ao longo do tronco, e é coberto com a cor da camiseta; o exercício precisa de `punho: true`. */
+     calculados em três dimensões: [para onde o boneco olha, para baixo, para fora]. O exercício precisa de
+     `semBraco: true` (o motor não desenha os braços) e de `punho: true`; `bracoSolto` do motor desenha os dois. */
   const GUARDADO = { mao: [0, 40], abre: 89 };
-  const cobre = (s) => fuso(s.ombro, 8.6, s.local([0, 40]), 7.2, roupaDe(s.quem)) + bola(s.local([-0.5, 55]), 11.3, COR.tinta);
-  const bracoSolto = (s, cor, d) => { const q = (x) => soma(x, d); return bola(q(s.ombro), 8.2, cor) + fuso(q(s.ombro), 7.4, q(s.c.cot), 5.6, cor) + fuso(q(s.c.cot), 5.6, q(s.c.pulso), 4.4, cor) + bola(q(s.c.pulso), 6.3, cor); };
   const LONGE = [3, 0];
-  /* Quando o antebraço passa na frente do rosto, da mesma cor, uma sombra do lado de longe separa um do outro. */
-  const sombra = (s) => fuso(soma(s.c.cot, LONGE), 5.6, soma(s.c.pulso, LONGE), 4.4, COR.longe) + bola(soma(s.c.pulso, LONGE), 6.3, COR.longe);
-  /* O peitoral do motor, repintado por cima da cobertura. */
-  const PEITO = { ela: 'M6,1C11,4 17.5,12 14.5,26C9,27 4,23 2.5,16C2,10 3,4 6,1z', ele: 'M6,1C11,4 15.5,12 13.5,25C9,26 4,23 2.5,16C2,10 3,4 6,1z' };
 
   /* Supino: o cotovelo desce abrindo uns 60 graus do tronco e o antebraço fica a prumo, com o halter em cima dele. */
   const OMBRO_SUPINO = [104, 228];
@@ -98,8 +92,7 @@
   /* ---------- de costas: braço dado pelo cotovelo e pela mão (o braço encurta quando vem para a frente) ---------- */
   const OMBRO_Y = 122; // altura do ombro com o quadril em [160, 190]
   const deCostas = (cot, mao) => ({ quadril: [160, 190], pernas: 109.9, escapula: 0, mao, antebraco: (Math.atan2(cot[0] - mao[0], cot[1] - mao[1]) * 180) / Math.PI });
-  /* De costas o braço cobre a bola do ombro: o deltoide é pintado por cima, do ombro até um terço do braço. */
-  const deltoides = ({ lados }) => lados.map((l) => fuso(l.ombro, 8.4, soma(l.ombro, vezes(rumo(l.ombro, l.cotovelo), 15)), 6.2, COR.forca)).join('');
+  
   const lateral = (p) => {
     const a = 10 + 78 * p; // abertura do braço: 0 = caído, 90 = na altura do ombro
     const cot = ponto([189, OMBRO_Y], 180 - a, 37);
@@ -112,7 +105,7 @@
       musculos: 'Costas (dorsal) e bíceps',
       dicas: ['Prenda as coxas embaixo do apoio e estufe o peito', 'Puxe a barra até o alto do peito', 'Leve os cotovelos para baixo, até as costelas'],
       erros: ['Jogar o tronco para trás para ganhar impulso', 'Puxar a barra para trás da cabeça'],
-      forca: { dorsal: true }, fases: { ida: 'Puxe até o peito', topo: 'Segure', volta: 'Suba devagar', base: 'Braços esticados' },
+      forca: { dorsal: true }, ajuda: { biceps: true, antebraco: true }, fases: { ida: 'Puxe até o peito', topo: 'Segure', volta: 'Suba devagar', base: 'Braços esticados' },
       tempo: { ida: 1.2, topo: 0.8, volta: 2.2, base: 0.5 },
       // Tronco um pouco deitado para a barra passar na frente do rosto; ele quase não mexe durante a puxada.
       inicio: { quadril: [128, 228], tronco: -10, pescoco: 2, olhar: 0, tornozelo: [186, 282], maoEm: [140, 84] },
@@ -129,7 +122,7 @@
       musculos: 'Bíceps (frente do braço)',
       dicas: ['Cotovelos colados ao lado do corpo', 'Suba os halteres até perto dos ombros', 'Desça devagar até esticar os braços'],
       erros: ['Balançar o tronco para ajudar a subir', 'Levar os cotovelos para a frente'],
-      forca: { biceps: true }, fases: { ida: 'Suba', topo: 'Aperte', volta: 'Desça devagar', base: 'Braços esticados' },
+      forca: { biceps: true }, ajuda: { antebraco: true }, fases: { ida: 'Suba', topo: 'Aperte', volta: 'Desça devagar', base: 'Braços esticados' },
       tempo: { ida: 1.2, topo: 0.6, volta: 2.2, base: 0.5 },
       inicio: { quadril: [150, 172.6], tronco: 1, pescoco: 0, olhar: 0, tornozelo: [148, 282], braco: 0, ante: 5 },
       fim: { braco: 5, ante: 146 },
@@ -138,24 +131,24 @@
       frente: (s) => halterDePonta(s.mao, true),
     },
     supino: {
-      quem: 'ela', nome: 'Supino com halteres', vista: 'lado', caixa: '34 100 236 200', chao: PISO, punho: true, carga: 'kg',
+      quem: 'ela', nome: 'Supino com halteres', vista: 'lado', caixa: '34 100 236 200', chao: PISO, punho: true, semBraco: true, carga: 'kg',
       musculos: 'Peito, frente dos ombros e tríceps',
       dicas: ['Pés firmes no chão e costas no banco', 'Desça só até os halteres ficarem ao lado do peito', 'Punhos sempre em cima dos cotovelos'],
       erros: ['Descer demais: cotovelo muito abaixo da linha do banco', 'Tirar o quadril do banco para empurrar'],
-      forca: { peitoral: true }, fases: { ida: 'Desça devagar', topo: 'Pare no peito', volta: 'Empurre', base: 'Braços esticados' },
+      forca: { peitoral: true }, ajuda: { ombro: true, triceps: true }, fases: { ida: 'Desça devagar', topo: 'Pare no peito', volta: 'Empurre', base: 'Braços esticados' },
       tempo: { ida: 2.4, topo: 0.6, volta: 1.2, base: 0.5 },
       // No fundo o cotovelo fica só um pouco abaixo da linha do banco e o halter ao lado do peito.
       pose: supino,
       inicio: supino(0), fim: supino(1),
-      atras: (s) => bracoSolto(s, COR.longe, LONGE) + halterDePonta(soma(s.c.pulso, LONGE), false) + bancoLongo(54, 196, 241, PISO),
-      frente: (s) => cobre(s) + forma(s.local, COR.forca, PEITO[s.quem] || PEITO.ele) + bracoSolto(s, COR.pele, [0, 0]) + halterDePonta(s.c.pulso, true),
+      atras: (s) => bracoSolto(s, s.c.cot, s.c.pulso, true) + halterDePonta(soma(s.c.pulso, LONGE), false) + bancoLongo(54, 196, 241, PISO),
+      frente: (s) => bracoSolto(s, s.c.cot, s.c.pulso) + halterDePonta(s.c.pulso, true),
     },
     'remada-halter': {
       quem: 'ela', nome: 'Remada com halter apoiada', vista: 'lado', caixa: '44 104 212 196', chao: PISO, carga: 'kg',
       musculos: 'Costas (dorsal) e bíceps',
       dicas: ['Costas retas, do quadril à cabeça', 'Puxe o cotovelo para trás, rente ao corpo', 'Faça todas as repetições de um lado e depois troque'],
       erros: ['Girar o tronco para subir o halter', 'Arredondar as costas'],
-      forca: { dorsal: true }, fases: { ida: 'Puxe o cotovelo', topo: 'Segure', volta: 'Desça devagar', base: 'Braço esticado' },
+      forca: { dorsal: true }, ajuda: { biceps: true, trapezio: true }, fases: { ida: 'Puxe o cotovelo', topo: 'Segure', volta: 'Desça devagar', base: 'Braço esticado' },
       tempo: { ida: 1.2, topo: 0.8, volta: 2.2, base: 0.5 },
       // Joelho e mão de longe no banco; o halter sobe pendurado, com o antebraço sempre a prumo.
       inicio: { quadril: [122, 178], tronco: 80, pescoco: -4, olhar: -12, tornozelo: [100, 282], tornozelo2: [70, 236], pe2: 90, mao2: [69.9, 2.1], braco: 0, ante: 0 },
@@ -178,21 +171,20 @@
       meio: (s) => corda([218, 52], s.mao) + polia([218, 52]),
     },
     'puxada-rosto': {
-      quem: 'ela', nome: 'Puxada para o rosto', vista: 'lado', caixa: '46 26 246 270', chao: PISO, punho: true, carga: 'placa',
+      quem: 'ela', nome: 'Puxada para o rosto', vista: 'lado', caixa: '46 26 246 270', chao: PISO, punho: true, semBraco: true, carga: 'placa',
       musculos: 'Parte de trás dos ombros e meio das costas',
       dicas: ['Polia na altura do rosto: puxe a corda para a testa', 'Cotovelos altos e abertos, indo para trás', 'Abra a corda e termine com as mãos ao lado das orelhas'],
       erros: ['Deixar os cotovelos caírem abaixo dos ombros', 'Inclinar o tronco para trás para puxar'],
-      forca: { ombro: true }, fases: { ida: 'Puxe e abra', topo: 'Segure', volta: 'Volte devagar', base: 'Braços esticados' },
+      forca: { ombro: true }, ajuda: { trapezio: true, dorsal: true }, fases: { ida: 'Puxe e abra', topo: 'Segure', volta: 'Volte devagar', base: 'Braços esticados' },
       tempo: { ida: 1.3, topo: 1, volta: 2.2, base: 0.5 },
       // Um pé à frente do outro, tronco parado. A corda e o cabo ficam sempre na linha da polia.
       pose: rosto,
       inicio: rosto(0), fim: rosto(1),
-      atras: (s) => torre(270, 40, PISO, dist(POLIA_ROSTO, s.c.corda) - CORDA_ROSTO) + caixote(246, 63, 24, 8, COR.ferro2) + bracoSolto(s, COR.longe, LONGE),
+      atras: (s) => torre(270, 40, PISO, dist(POLIA_ROSTO, s.c.corda) - CORDA_ROSTO) + caixote(246, 63, 24, 8, COR.ferro2) + bracoSolto(s, s.c.cot, s.c.pulso, true),
       frente: (s) => {
         const u = rumo(s.c.corda, s.c.pulso);
-        return cobre(s) + forma(s.local, COR.forca, 'M-13,7L-13,27C-8.5,28 -4.5,24 -3.5,18C-3,13 -6.5,9 -13,7z')
-          + linha(POLIA_ROSTO, s.c.corda, 2, COR.ferro) + polia(POLIA_ROSTO) + linha(s.c.corda, soma(s.c.pulso, vezes(u, 8)), 4, COR.ferro2) + bola(soma(s.c.pulso, vezes(u, 9)), 3.4, COR.brilho)
-          + sombra(s) + bracoSolto(s, COR.pele, [0, 0]) + bola(s.ombro, 8.2, COR.forca);
+        return linha(POLIA_ROSTO, s.c.corda, 2, COR.ferro) + polia(POLIA_ROSTO) + linha(s.c.corda, soma(s.c.pulso, vezes(u, 8)), 4, COR.ferro2) + bola(soma(s.c.pulso, vezes(u, 9)), 3.4, COR.brilho)
+          + bracoSolto(s, s.c.cot, s.c.pulso);
       },
     },
     desenvolvimento: {
@@ -200,7 +192,7 @@
       musculos: 'Ombros e tríceps',
       dicas: ['Costas inteiras apoiadas no encosto', 'Empurre até os halteres ficarem acima dos ombros', 'Desça devagar até a altura do queixo'],
       erros: ['Arquear a lombar e descolar do encosto', 'Descer os halteres só um pouquinho'],
-      forca: { ombro: true }, fases: { ida: 'Empurre para cima', topo: 'Quase esticado', volta: 'Desça devagar', base: 'Halteres no ombro' },
+      forca: { ombro: true }, ajuda: { triceps: true, trapezio: true }, fases: { ida: 'Empurre para cima', topo: 'Quase esticado', volta: 'Desça devagar', base: 'Halteres no ombro' },
       tempo: { ida: 1.3, topo: 0.6, volta: 2.3, base: 0.5 },
       // De lado o braço do motor não encurta: o cotovelo aparece à frente do corpo, não aberto para o lado. O halter sobe rente ao rosto e termina em cima do ombro.
       inicio: { quadril: [118, 228], tronco: -8, pescoco: 6, olhar: 2, tornozelo: [176, 282], braco: 50, ante: 180 },
@@ -216,7 +208,7 @@
       musculos: 'Meio das costas, dorsal e bíceps',
       dicas: ['Tronco alto e parado, peito aberto', 'Puxe o pegador até o umbigo', 'Cotovelos para trás, rentes ao corpo'],
       erros: ['Balançar o tronco para a frente e para trás', 'Encolher os ombros para perto das orelhas'],
-      forca: { dorsal: true }, fases: { ida: 'Puxe até o umbigo', topo: 'Aperte as costas', volta: 'Volte devagar', base: 'Braços esticados' },
+      forca: { dorsal: true }, ajuda: { biceps: true, trapezio: true }, fases: { ida: 'Puxe até o umbigo', topo: 'Aperte as costas', volta: 'Volte devagar', base: 'Braços esticados' },
       tempo: { ida: 1.2, topo: 0.8, volta: 2.2, base: 0.5 },
       inicio: { quadril: [108, 236], tronco: 2, pescoco: 0, olhar: 0, tornozelo: [210, 250], pe: -65, maoEm: [174, 205] },
       // O pegador quase encosta no umbigo; o cotovelo passa da linha das costas e o tronco mal se mexe.
@@ -231,18 +223,18 @@
       musculos: 'Ombros (parte do meio)',
       dicas: ['Suba os braços pelos lados até a altura dos ombros', 'Cotovelos soltos, um pouco dobrados', 'Desça devagar, sem largar o peso'],
       erros: ['Encolher os ombros para subir', 'Passar as mãos da altura dos ombros'],
-      forca: { ombro: true }, fases: { ida: 'Suba até o ombro', topo: 'Segure', volta: 'Desça devagar', base: 'Prepare' },
+      forca: { ombro: true }, ajuda: { trapezio: true }, fases: { ida: 'Suba até o ombro', topo: 'Segure', volta: 'Desça devagar', base: 'Prepare' },
       tempo: { ida: 1.3, topo: 0.6, volta: 2.4, base: 0.5 },
       pose: lateral,
       inicio: lateral(0), fim: lateral(1),
-      frente: (c) => deltoides(c) + c.lados.map((l) => halterDePonta(l.mao, true)).join(''),
+      frente: (c) => c.lados.map((l) => halterDePonta(l.mao, true)).join(''),
     },
     'flexao-banco': {
       quem: 'ela', nome: 'Flexão com as mãos no banco', vista: 'lado', caixa: '50 104 250 196', chao: PISO, carga: null,
       musculos: 'Peito, tríceps e ombros',
       dicas: ['Corpo reto, da cabeça aos calcanhares', 'Desça o peito até a beirada do banco', 'Barriga e glúteo firmes o tempo todo'],
       erros: ['Deixar o quadril cair ou empinar', 'Abrir os cotovelos para os lados, como um T'],
-      forca: { peitoral: true, triceps: true }, fases: { ida: 'Desça devagar', topo: 'Peito no banco', volta: 'Empurre', base: 'Corpo reto' },
+      forca: { peitoral: true, triceps: true }, ajuda: { ombro: true, abdomen: true }, fases: { ida: 'Desça devagar', topo: 'Peito no banco', volta: 'Empurre', base: 'Corpo reto' },
       tempo: { ida: 2.2, topo: 0.5, volta: 1.2, base: 0.5 },
       pose: flexao,
       inicio: flexao(0), fim: flexao(1),

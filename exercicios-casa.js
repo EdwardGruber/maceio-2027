@@ -85,7 +85,7 @@
       musculos: 'Costas (dorsal) e bíceps', carga: null,
       dicas: ['Desça os ombros antes de dobrar os braços', 'Puxe os cotovelos para baixo, peito na direção da barra', 'Desça devagar até esticar os braços'],
       erros: ['Balançar as pernas para pegar impulso', 'Subir só até a metade ou não esticar os braços embaixo'],
-      forca: { dorsal: true }, fases: { ida: 'Puxe', topo: 'Queixo acima da barra', volta: 'Desça devagar', base: 'Braços esticados' },
+      forca: { dorsal: true }, ajuda: { trapezio: true, antebraco: true }, fases: { ida: 'Puxe', topo: 'Queixo acima da barra', volta: 'Desça devagar', base: 'Braços esticados' },
       tempo: { ida: 1.2, topo: 1, volta: 2.2, base: 0.7 },
       // Pendurado com o ombro junto da orelha; primeiro o ombro desce (passos), só depois o cotovelo dobra,
       // indo para baixo e um pouco para a frente, até apontar para o chão ao lado das costelas.
@@ -100,7 +100,7 @@
       musculos: 'Costas: dorsal e parte de baixo do trapézio', carga: null,
       dicas: ['Braços esticados o tempo todo: só os ombros se mexem', 'Afaste os ombros das orelhas e segure 2 segundos', 'Aperte a barra com força e mantenha a barriga firme'],
       erros: ['Dobrar os cotovelos para subir', 'Balançar o corpo ou soltar os ombros de uma vez'],
-      forca: { dorsal: true }, fases: { ida: 'Desça os ombros', topo: 'Segure 2 segundos', volta: 'Solte devagar', base: 'Braços esticados' },
+      forca: { dorsal: true }, ajuda: { trapezio: true }, fases: { ida: 'Desça os ombros', topo: 'Segure 2 segundos', volta: 'Solte devagar', base: 'Braços esticados' },
       tempo: { ida: 1, topo: 2, volta: 1.5, base: 0.8 },
       // Os braços não dobram: `pendurado` mantém o corpo no alcance deles, e o corpo sobe só o que o ombro desce.
       inicio: { quadril: [160, 240], mao: [205, 58], pernas: 109.9, escapula: 11 },
@@ -112,7 +112,7 @@
       musculos: 'Costas (dorsal) e bíceps', carga: 'elastico',
       dicas: ['Use um banco para colocar e tirar o pé do elástico', 'Puxe os cotovelos para baixo até o queixo passar da barra', 'Desça em 3 segundos até esticar os braços'],
       erros: ['Descer rápido e quicar no elástico', 'Parar no meio: estique os braços em toda repetição'],
-      forca: { dorsal: true, biceps: true }, fases: { ida: 'Puxe', topo: 'Queixo acima da barra', volta: 'Desça em 3 segundos', base: 'Braços esticados' },
+      forca: { dorsal: true, biceps: true }, ajuda: { antebraco: true }, fases: { ida: 'Puxe', topo: 'Queixo acima da barra', volta: 'Desça em 3 segundos', base: 'Braços esticados' },
       tempo: { ida: 1.2, topo: 0.8, volta: 3, base: 0.7 },
       // O elástico sai do meio da barra, desce pela frente do corpo (por trás da cabeça, no desenho) e dá a volta por baixo
       // dos pés: as pernas ficam esticadas e um pouco à frente. Embaixo ele está esticado e fino; em cima, curto e grosso.
@@ -129,7 +129,7 @@
       musculos: 'Costas (dorsal) e bíceps', carga: null,
       dicas: ['Suba no banco até o queixo passar da barra, sem puxar', 'Tire os pés e desça contando de 3 a 5 segundos', 'Embaixo, estique os braços e volte a subir pelo banco'],
       erros: ['Despencar no final em vez de frear até esticar os braços', 'Tentar subir puxando: a subida é com as pernas'],
-      forca: { dorsal: true, biceps: true },
+      forca: { dorsal: true, biceps: true }, ajuda: { antebraco: true },
       fases: { ida: 'Desça devagar, suba pelo banco', topo: 'Queixo acima da barra', desce: 'Desça devagar', base: 'Braços esticados', volta: 'Suba com as pernas' },
       faseEm: (p) => (p < 0.067 || p > 0.985 ? 'topo' : p < 0.6 ? 'desce' : p < 0.667 ? 'base' : 'volta'),
       tempo: { ciclo: 9 },
@@ -155,7 +155,7 @@
       musculos: 'Coxas (quadríceps) e glúteo', carga: 'elastico',
       dicas: ['Pise no meio do elástico, pés na largura dos ombros', 'Quadril para trás e para baixo, peito aberto', 'Suba empurrando o chão, joelhos na direção dos pés'],
       erros: ['Deixar os joelhos caírem para dentro', 'Tirar os calcanhares do chão ou curvar as costas'],
-      forca: { quadriceps: true, gluteo: true }, fases: { ida: 'Desça devagar', topo: 'Segure', volta: 'Suba', base: 'Inspire' },
+      forca: { quadriceps: true, gluteo: true }, ajuda: { posterior: true, lombar: true }, fases: { ida: 'Desça devagar', topo: 'Segure', volta: 'Suba', base: 'Inspire' },
       tempo: { ida: 2.5, topo: 0.6, volta: 1.2, base: 0.6 },
       // Mãos fechadas na frente dos ombros, cotovelos para baixo; o elástico vai do meio do pé à mão e fica esticado até embaixo.
       inicio: { quadril: [165, 172.6], tronco: 2, pescoco: 0, olhar: 0, tornozelo: [162, 282], mao: [17, -3], abre: 0 },
@@ -168,7 +168,7 @@
       musculos: 'Ombros e tríceps', carga: 'elastico',
       dicas: ['Costelas para baixo, barriga e glúteo firmes', 'Empurre para cima até os braços ficarem ao lado das orelhas', 'Desça devagar até as mãos na altura dos ombros'],
       erros: ['Arquear a lombar para conseguir empurrar', 'Jogar a cabeça para a frente ou encolher os ombros'],
-      forca: { ombro: true, triceps: true }, fases: { ida: 'Empurre para cima', topo: 'Braços esticados', volta: 'Desça devagar', base: 'Mãos nos ombros' },
+      forca: { ombro: true, triceps: true }, ajuda: { trapezio: true }, fases: { ida: 'Empurre para cima', topo: 'Braços esticados', volta: 'Desça devagar', base: 'Mãos nos ombros' },
       tempo: { ida: 1.2, topo: 0.7, volta: 2.2, base: 0.5 },
       // O tronco não sai do prumo. O cotovelo sobe pela frente com o antebraço quase em pé, e a mão acaba acima do ombro.
       pose: (p) => {
@@ -184,7 +184,7 @@
       musculos: 'Costas (dorsal e meio das costas) e bíceps', carga: 'elastico',
       dicas: ['Prenda o elástico firme na altura do peito', 'Puxe os cotovelos para trás, rentes ao corpo', 'Junte as escápulas no final e volte devagar'],
       erros: ['Jogar o tronco para trás para puxar', 'Subir os ombros ou abrir os cotovelos'],
-      forca: { dorsal: true, biceps: true }, fases: { ida: 'Puxe os cotovelos', topo: 'Aperte as costas', volta: 'Volte devagar', base: 'Braços esticados' },
+      forca: { dorsal: true, biceps: true }, ajuda: { trapezio: true }, fases: { ida: 'Puxe os cotovelos', topo: 'Aperte as costas', volta: 'Volte devagar', base: 'Braços esticados' },
       tempo: { ida: 1.1, topo: 1, volta: 2, base: 0.5 },
       // Um pé à frente e joelhos soltos; o tronco fica parado e o antebraço segue a linha do elástico.
       inicio: { quadril: [138, 180], tronco: 2, pescoco: 0, olhar: 0, tornozelo: [114, 282], tornozelo2: [166, 282], mao: [73, 22], abre: 0 },
@@ -197,7 +197,7 @@
       musculos: 'Posterior da coxa e glúteo', carga: 'elastico',
       dicas: ['Empurre o quadril para trás, joelhos só um pouco dobrados', 'Costas retas, mãos descem rente às pernas até a canela', 'Suba apertando o glúteo, sem jogar o tronco para trás'],
       erros: ['Arredondar as costas para chegar mais baixo', 'Dobrar demais os joelhos e virar agachamento'],
-      forca: { posterior: true, gluteo: true }, fases: { ida: 'Quadril para trás', topo: 'Costas retas', volta: 'Suba com o glúteo', base: 'Em pé' },
+      forca: { posterior: true, gluteo: true }, ajuda: { lombar: true }, fases: { ida: 'Quadril para trás', topo: 'Costas retas', volta: 'Suba com o glúteo', base: 'Em pé' },
       tempo: { ida: 2.4, topo: 0.6, volta: 1.3, base: 0.6 },
       // Dobradiça de quadril: o quadril recua, a canela fica em pé e as mãos descem a prumo, rente às pernas.
       inicio: { quadril: [153, 172.6], tronco: 2, pescoco: 0, olhar: 0, tornozelo: [150, 282] },
@@ -211,7 +211,7 @@
       musculos: 'Pernas, glúteo, coração e fôlego', carga: null,
       dicas: ['Passos curtos, pé pousando embaixo do corpo', 'Cotovelos em 90 graus, mãos e ombros soltos', 'Ritmo em que dá para conversar sem perder o fôlego'],
       erros: ['Passo longo demais, batendo o calcanhar à frente', 'Começar rápido e não aguentar até o fim'],
-      forca: { quadriceps: true, panturrilha: true, gluteo: true }, fases: { ida: 'Corra leve' }, tempo: { ciclo: 0.7 },
+      forca: { quadriceps: true, panturrilha: true, gluteo: true }, ajuda: { posterior: true }, fases: { ida: 'Corra leve' }, tempo: { ciclo: 0.7 },
       pose: (p) => {
         const perto = peDaCorrida(p);
         const longe = peDaCorrida(p + 0.5);
@@ -226,7 +226,7 @@
       musculos: 'Pernas, glúteo, coração e fôlego', carga: null,
       dicas: ['Passo firme: pouse o calcanhar e empurre com os dedos', 'Braços balançam junto, cotovelos levemente dobrados', 'Ritmo que aquece, mas ainda deixa conversar'],
       erros: ['Olhar para o chão e curvar os ombros', 'Passos longos demais em vez de passos mais rápidos'],
-      forca: { panturrilha: true, gluteo: true }, fases: { ida: 'Caminhe' }, tempo: { ciclo: 1.05 },
+      forca: { panturrilha: true, gluteo: true }, ajuda: { quadriceps: true, posterior: true }, fases: { ida: 'Caminhe' }, tempo: { ciclo: 1.05 },
       pose: (p) => {
         const perto = peDaCaminhada(p);
         const longe = peDaCaminhada(p + 0.5);

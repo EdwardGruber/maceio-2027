@@ -57,7 +57,7 @@
       musculos: 'Posterior da coxa e glúteo', carga: 'kg',
       dicas: ['Empurre o quadril para trás, como quem fecha uma porta', 'Halteres descem rente às pernas, costas retas', 'Joelhos soltos, só um pouco dobrados'],
       erros: ['Arredondar as costas para descer mais', 'Dobrar demais os joelhos e virar agachamento'],
-      forca: { posterior: true, gluteo: true }, fases: { ida: 'Quadril para trás', topo: 'Sinta alongar', volta: 'Suba', base: 'Aperte o glúteo' },
+      forca: { posterior: true, gluteo: true }, ajuda: { lombar: true }, fases: { ida: 'Quadril para trás', topo: 'Sinta alongar', volta: 'Suba', base: 'Aperte o glúteo' },
       tempo: { ida: 3, topo: 0.6, volta: 1.2, base: 0.6 },
       inicio: { quadril: [153, 172.8], tronco: 3, pescoco: 0, olhar: 0, tornozelo: [150, 282] },
       fim: { quadril: [121, 178.5], tronco: 85, pescoco: -9, olhar: -5 },
@@ -66,7 +66,7 @@
       frente: (s) => halterDePonta(s.mao, COR.ferro) + bola(s.mao, 2.6, COR.brilho),
     },
     'abducao-elastico': {
-      quem: 'ela', nome: 'Abdução com mini elástico', vista: 'costas', caixa: '50 82 220 218', chao: 290,
+      quem: 'ela', nome: 'Abdução com mini elástico', vista: 'costas', deFrente: true, caixa: '50 82 220 218', chao: 290,
       musculos: 'Glúteo médio (lateral do quadril)', carga: 'elastico',
       dicas: ['Na ponta do banco, elástico logo acima dos joelhos', 'Pés fixos no chão: só os joelhos abrem, o tronco fica parado', 'Volte devagar, sem deixar o elástico afrouxar'],
       erros: ['Balançar o tronco para ganhar impulso', 'Deixar os joelhos baterem um no outro na volta'],
@@ -83,10 +83,7 @@
       },
       frente(c) {
         const [e, d] = c.lados.map((l) => soma(entre(l.joelho, l.quadril, 0.24), [l.s * 8.5, 0]));
-        const rosto = forma(base(c.centro, [1, 0], [0, 1]), COR.pele, this.quem === 'ela'
-          ? 'M-14,-3C-9,-5 -2,-9 3,-13C6,-8 10,-5 14,-3L14,3C13,11 7,17 0,17C-7,17 -13,11 -14,3z'
-          : 'M-14,-6C-6,-9 6,-9 14,-6L14,3C13,11 7,17 0,17C-7,17 -13,11 -14,3z');
-        return c.lados.map((l) => fuso(soma(l.quadril, [l.s * 9.5, -11]), 4.5, soma(l.quadril, [l.s * 13, 1]), 6, COR.forca)).join('') + fio(e, d, ELASTICO, 5.5) + rosto;
+        return c.lados.map((l) => fuso(soma(l.quadril, [l.s * 9.5, -11]), 4.5, soma(l.quadril, [l.s * 13, 1]), 6, COR.forca).replace('/>', ` stroke="${COR.pele}" stroke-width="1.3"/>`)).join('') + fio(e, d, ELASTICO, 5.5);
       },
     },
     elevacao: {
@@ -94,7 +91,7 @@
       musculos: 'Glúteo e posterior da coxa', carga: 'kg',
       dicas: ['Empurre o chão com os calcanhares', 'Queixo para dentro, olhando para a frente', 'No alto, aperte o glúteo por um segundo'],
       erros: ['Arquear a lombar para subir mais alto', 'Pés longe demais: no alto a canela fica em pé'],
-      forca: { gluteo: true }, fases: { ida: 'Suba', topo: 'Aperte o glúteo', volta: 'Desça devagar', base: 'Prepare' },
+      forca: { gluteo: true }, ajuda: { posterior: true }, fases: { ida: 'Suba', topo: 'Aperte o glúteo', volta: 'Desça devagar', base: 'Prepare' },
       tempo: { ida: 1, topo: 1, volta: 2, base: 0.4 },
       // Gira em volta da quina do banco; no alto, canela em pé e joelho, quadril e ombro na mesma linha.
       // O olhar fica parado à frente: o pescoço dobra o que o tronco deita (queixo para dentro).
@@ -110,7 +107,7 @@
       musculos: 'Posterior da coxa', carga: 'placa',
       dicas: ['Ajuste o encosto: joelho na linha do eixo da máquina', 'Puxe os calcanhares para baixo e para trás', 'Volte devagar, sem deixar o peso bater'],
       erros: ['Tirar o quadril do assento para puxar', 'Esticar o joelho até travar na volta'],
-      forca: { posterior: true }, fases: { ida: 'Puxe os calcanhares', topo: 'Segure', volta: 'Volte devagar', base: 'Quase estique' },
+      forca: { posterior: true }, ajuda: { panturrilha: true }, fases: { ida: 'Puxe os calcanhares', topo: 'Segure', volta: 'Volte devagar', base: 'Quase estique' },
       tempo: { ida: 1.2, topo: 0.8, volta: 2.6, base: 0.5 },
       // A coxa fica presa no assento; só a canela gira, em volta do joelho, de quase esticada até passar de 90 graus.
       pose: (p) => {
@@ -130,7 +127,7 @@
       musculos: 'Quadríceps e glúteo', carga: 'kg',
       dicas: ['Sente para trás até só encostar no banco e suba', 'Canela quase em pé: joelho não passa da ponta do pé', 'Banco alto: a coxa não chega a ficar deitada'],
       erros: ['Desabar no banco e relaxar lá embaixo', 'Joelhos caindo para dentro na subida'],
-      forca: { quadriceps: true, gluteo: true }, fases: { ida: 'Sente para trás', topo: 'Encoste de leve', volta: 'Suba', base: 'Inspire' },
+      forca: { quadriceps: true, gluteo: true }, ajuda: { posterior: true, lombar: true }, fases: { ida: 'Sente para trás', topo: 'Encoste de leve', volta: 'Suba', base: 'Inspire' },
       tempo: { ida: 3, topo: 0.5, volta: 1.1, base: 0.6 },
       // Agachamento parcial: a canela quase não sai do prumo e a coxa para bem antes de ficar deitada.
       // O quadril vai para trás logo no começo; o tronco inclina o que mantém o peso no meio do pé.
@@ -149,7 +146,7 @@
       musculos: 'Quadríceps e glúteo', carga: 'placa',
       dicas: ['Pés altos na plataforma, na largura do quadril', 'Desça até o joelho dobrar uns 90 graus, não mais', 'Empurre pelos calcanhares e pare antes de travar'],
       erros: ['Descer demais e descolar o quadril do assento', 'Travar os joelhos com as pernas esticadas'],
-      forca: { quadriceps: true, gluteo: true }, fases: { ida: 'Desça devagar', topo: 'Joelho a 90 graus', volta: 'Empurre', base: 'Sem travar o joelho' },
+      forca: { quadriceps: true, gluteo: true }, ajuda: { posterior: true }, fases: { ida: 'Desça devagar', topo: 'Joelho a 90 graus', volta: 'Empurre', base: 'Sem travar o joelho' },
       tempo: { ida: 2.6, topo: 0.5, volta: 1.3, base: 0.5 },
       // A plataforma só anda na linha dos trilhos; o pé fica chapado nela e o quadril não sai do assento.
       pose: (p) => {
@@ -189,7 +186,7 @@
       musculos: 'Glúteo', carga: 'placa',
       dicas: ['Tronco um pouco inclinado, barriga firme', 'Leve o calcanhar para trás até o glúteo apertar', 'Faça todas de um lado, depois troque a perna'],
       erros: ['Arquear a lombar para a perna subir mais', 'Balançar a perna usando impulso'],
-      forca: { gluteo: true }, fases: { ida: 'Calcanhar para trás', topo: 'Aperte o glúteo', volta: 'Volte devagar', base: 'Prepare' },
+      forca: { gluteo: true }, ajuda: { posterior: true }, fases: { ida: 'Calcanhar para trás', topo: 'Aperte o glúteo', volta: 'Volte devagar', base: 'Prepare' },
       tempo: { ida: 1.2, topo: 1, volta: 2.2, base: 0.4 },
       // Só o quadril da perna de trabalho se mexe: o tronco e a perna de apoio ficam parados o tempo todo.
       pose: (p) => {

@@ -2,7 +2,7 @@
 (function (raiz) {
   'use strict';
   const B = typeof module !== 'undefined' && module.exports ? require('./boneco.js') : raiz.Boneco;
-  const { L, COR, rad, soma, vezes, entre, rumo, base, junta, bola, fuso, forma, roupaDe } = B.pecas;
+  const { L, COR, rad, soma, vezes, entre, rumo, base, junta, bola, fuso, forma, borda, contorno, troncoDeCostas, pernaDeCostas, bracoDeCostas, cabecaDeCostas } = B.pecas;
 
   const CHAO = 290;
   const PERNA = L.coxa + L.canela - 0.15; // perna e braço esticados, sem travar a junta
@@ -127,32 +127,31 @@
     const leva = base(LATERAL.nuca, tr.r, vezes(tr.u, -1));
     const centro = soma(LATERAL.nuca, vezes(tr.u, L.pescoco + L.cabeca - 4));
     const cab = base(centro, tr.r, vezes(tr.u, -1));
+    const ex = { quem, forca: { obliquo: true }, ajuda: { ombro: true, gluteo: true } };
     const pernas = [-1, 1].map((s) => {
       const quadril = soma(q, vezes(pn.r, s * 11));
       const tornozelo = soma(LATERAL.pes, vezes(pn.r, s * 9.5));
       const joelho = entre(quadril, tornozelo, L.coxa / (L.coxa + L.canela));
-      return fuso(quadril, 11.5, joelho, 8, COR.pele) + fuso(joelho, 7.8, entre(joelho, tornozelo, 0.3), 8.6, COR.pele) + fuso(entre(joelho, tornozelo, 0.3), 8.6, tornozelo, 4.6, COR.pele)
-        + forma(base(tornozelo, pn.r, vezes(pn.u, -1)), COR.tenis, 'M-6.5,-3L6.5,-3C8,3 8.5,10 7,15C3,18 -3,18 -7,15C-8.5,10 -8,3 -6.5,-3z')
-        + fuso(quadril, 12.6, entre(quadril, joelho, 0.5), 10.8, COR.tinta, true);
+      return pernaDeCostas(quadril, joelho, tornozelo, base(tornozelo, pn.r, vezes(pn.u, -1)), ex);
     });
     // Braço de baixo: do ombro reto até o cotovelo no chão; o antebraço vai para a frente do corpo, longe de quem olha.
     const ombroBaixo = leva([-29, 4]);
     const cotovelo = LATERAL.cotovelo;
-    const apoio = fuso(soma(cotovelo, [-3, 0.6]), 5.4, soma(cotovelo, [-13, 1]), 5, COR.longe) + bola(soma(cotovelo, [-16, 0.4]), 5.6, COR.longe)
-      + bola(ombroBaixo, 8.4, COR.pele) + fuso(ombroBaixo, 7.6, cotovelo, 6, COR.pele);
+    const apoio = contorno(fuso(soma(cotovelo, [-3, 0.6]), 5.4, soma(cotovelo, [-13, 1]), 5, COR.longe) + bola(soma(cotovelo, [-16, 0.4]), 5.6, COR.longe))
+      + bracoDeCostas(ombroBaixo, cotovelo, cotovelo, ex);
     // Braço de cima: mão na cintura, cotovelo apontando para o teto.
     const ombroCima = leva([29, 4]);
     const mao = leva([19, 60]);
     const dobra = [1, -1].map((s) => junta(ombroCima, mao, L.braco, L.antebraco, s)).sort((a, b) => a[1] - b[1])[0];
-    const cima = bola(ombroCima, 8.4, COR.pele) + fuso(ombroCima, 7.6, dobra, 6, COR.pele) + fuso(dobra, 6, mao, 4.6, COR.pele) + bola(mao, 6, COR.pele);
+    const cima = bracoDeCostas(ombroCima, dobra, mao, ex) + contorno(bola(mao, 6, COR.pele));
     return [
       pernas.join(''),
-      forma(leva, COR.tinta, 'M-18,53L18,53L21,76L-21,76z'),
-      fuso(leva([0, -2]), 7.5, soma(centro, vezes(tr.u, -8)), 6.5, COR.pele),
-      forma(leva, roupaDe(quem), 'M-6.5,-7L6.5,-7C12,-6 19,-4.5 28,-3L29,13C30,24 26,40 18,57L-18,57C-26,40 -30,24 -29,13L-28,-3C-19,-4.5 -12,-6 -6.5,-7z'),
-      forma(leva, COR.forca, 'M-27.9,28.3C-26.2,37 -22.8,46.8 -18,57L-6,57C-6.5,47 -9,37 -13.5,29z'),
-      bola(cab([-17, 1.5]), 3.6, COR.pele) + bola(cab([17, 1.5]), 3.6, COR.pele) + bola(centro, L.cabeca, COR.pele),
-      forma(cab, COR.tinta, 'M-17.5,0C-20,-24 20,-24 17.5,0C16,6 10,8.5 0,8.5C-10,8.5 -16,6 -17.5,0z'),
+      contorno(fuso(leva([0, -2]), 7.5, soma(centro, vezes(tr.u, -8)), 6.5, COR.pele)),
+      troncoDeCostas(leva, 29, 4, ex),
+      // O lado de baixo da cintura, que segura o quadril no ar.
+      borda(forma(leva, COR.forca, 'M-27.9,28.3C-26.2,37 -22.8,46.8 -18,57L-6,57C-6.5,47 -9,37 -13.5,29z')),
+      [-1, 1].map((s) => borda(bola(leva([s * 11.5, 76]), 10.5, COR.ajuda))).join(''),
+      cabecaDeCostas(centro, vezes(tr.u, -1), quem, false),
       apoio, cima,
     ].join('');
   }
@@ -163,19 +162,18 @@
       musculos: 'Abdômen, com ombros e glúteo ajudando',
       dicas: ['Cotovelos embaixo dos ombros, olhar no chão', 'Corpo em linha reta da cabeça aos calcanhares', 'Aperte barriga e glúteo e respire sem prender o ar'],
       erros: ['Deixar o quadril cair e a lombar afundar', 'Empinar o quadril para descansar a barriga'],
-      forca: { abdomen: true }, fases: { ida: 'Inspire', topo: 'Inspire', volta: 'Solte o ar', base: 'Solte o ar' },
+      forca: { abdomen: true }, ajuda: { ombro: true, gluteo: true, obliquo: true }, fases: { ida: 'Inspire', topo: 'Inspire', volta: 'Solte o ar', base: 'Solte o ar' },
       tempo: { ida: 1.8, topo: 0.2, volta: 2.2, base: 0.3 },
       // Parada, só respira: as costelas abrem e o quadril sobe um nada. Cotovelo, antebraço e bico do tênis não saem do chão.
       inicio: { ombro: PR.ombro, tronco: PR.tronco, pescoco: 0, olhar: 0, tornozelo: PR.tornozelo, tornozelo2: soma(PR.tornozelo, [3, -1]), pe: 80, maoEm: [PR.ombro[0] + 38, CHAO - 5.2] },
       fim: { tronco: PR.tronco + 1.4, pescoco: -1.5 },
-      meio: (s) => { const ar = (s.c.tronco - PR.tronco) / 1.4; return fuso(s.local([-8.4 - 1.2 * ar, 13]), 4.5, s.local([-6.4 - 2.6 * ar, 35]), 6.5, roupaDe(s.quem)); },
     },
     'abdominal-curto': {
       quem: 'ela', nome: 'Abdominal curto', vista: 'lado', caixa: '14 112 256 198', chao: CHAO, carga: null,
       musculos: 'Abdômen, a frente da barriga',
       dicas: ['Tire só os ombros e o alto das costas do chão', 'Solte o ar ao subir, como se fechasse as costelas', 'Braços compridos ao lado do corpo, queixo longe do peito'],
       erros: ['Jogar o queixo no peito e forçar o pescoço', 'Subir no impulso e tirar a lombar do chão'],
-      forca: { abdomen: true }, fases: { ida: 'Suba soltando o ar', topo: 'Aperte a barriga', volta: 'Desça devagar', base: 'Inspire' },
+      forca: { abdomen: true }, ajuda: { obliquo: true }, fases: { ida: 'Suba soltando o ar', topo: 'Aperte a barriga', volta: 'Desça devagar', base: 'Inspire' },
       tempo: { ida: 1.2, topo: 0.8, volta: 2, base: 0.5 },
       // O tronco do motor é uma peça só: ele gira pouco em volta do quadril (que não sai do chão) e a cunha
       // de `atras`, da cor da roupa, mantém a lombar no chão. O que se vê é a coluna enrolando de cima para baixo.
@@ -186,8 +184,8 @@
         const b = s.local([-12.5, 12]);
         const c = s.local([-12.5, 33]);
         const d = s.local([-11, 66]);
-        return `<path d="M${a[0] - 1} ${a[1]}L${d[0]} ${d[1]}V${CHAO}H${a[0] - 1}z" fill="${COR.tinta}"/>`
-          + `<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}C${c[0]} ${c[1]} ${c[0] + 3} ${CHAO} ${a[0] - 1} ${CHAO}H${a[0]}z" fill="${roupaDe(s.quem)}"/>`;
+        return `<path d="M${a[0] - 1} ${a[1]}L${d[0]} ${d[1]}V${CHAO}H${a[0] - 1}z" fill="${COR.pele}"/>`
+          + `<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}C${c[0]} ${c[1]} ${c[0] + 3} ${CHAO} ${a[0] - 1} ${CHAO}H${a[0]}z" fill="${COR.pele}"/>`;
       },
       frente: areia,
     },
@@ -196,7 +194,7 @@
       musculos: 'Abdômen profundo, que segura a lombar',
       dicas: ['Lombar colada no chão do começo ao fim', 'Estique um braço e a perna do outro lado, e volte', 'Solte o ar ao esticar; pare antes de a lombar descolar'],
       erros: ['Arquear a lombar quando a perna desce', 'Fazer rápido e balançar o corpo'],
-      forca: { abdomen: true }, fases: { ida: 'Alterne os lados', topo: 'Alterne os lados', volta: 'Alterne os lados', base: 'Alterne os lados' },
+      forca: { abdomen: true }, ajuda: { obliquo: true }, fases: { ida: 'Alterne os lados', topo: 'Alterne os lados', volta: 'Alterne os lados', base: 'Alterne os lados' },
       tempo: { ciclo: 8 },
       pose: inseto,
       frente: areia,
@@ -219,7 +217,7 @@
       musculos: 'Peito, tríceps e ombros',
       dicas: ['Mãos um pouco mais abertas que os ombros', 'Cotovelos a 45 graus do corpo, peito perto do chão', 'Corpo em linha: barriga e glúteo firmes'],
       erros: ['Quadril caindo ou empinado, fora da linha do corpo', 'Cotovelos abertos em T, na altura dos ombros'],
-      forca: { peitoral: true, triceps: true }, fases: { ida: 'Desça devagar', topo: 'Peito perto do chão', volta: 'Empurre o chão', base: 'Braços esticados' },
+      forca: { peitoral: true, triceps: true }, ajuda: { ombro: true, abdomen: true }, fases: { ida: 'Desça devagar', topo: 'Peito perto do chão', volta: 'Empurre o chão', base: 'Braços esticados' },
       tempo: { ida: 2, topo: 0.4, volta: 1, base: 0.6 },
       pose: (p) => {
         const k = FX.em(mix(70, 88, p), mix(FX.alto, 31, p));
@@ -232,7 +230,7 @@
       musculos: 'Glúteo e posterior da coxa',
       dicas: ['Empurre o chão com os calcanhares', 'Suba até joelho, quadril e ombro formarem uma linha', 'Segure um segundo no alto apertando o glúteo'],
       erros: ['Arquear a lombar para subir além da linha', 'Empurrar com a ponta dos pés em vez do calcanhar'],
-      forca: { gluteo: true }, fases: { ida: 'Suba', topo: 'Aperte o glúteo', volta: 'Desça devagar', base: 'Prepare' },
+      forca: { gluteo: true }, ajuda: { posterior: true }, fases: { ida: 'Suba', topo: 'Aperte o glúteo', volta: 'Desça devagar', base: 'Prepare' },
       tempo: { ida: 1.2, topo: 1, volta: 2, base: 0.4 },
       // Ombros, cabeça, mãos e pés parados no chão; só o quadril sobe.
       pose: (p) => { const t = mix(DEITADO, PT.alto, p); return { ombro: PT.ombro, tronco: t, pescoco: CABECA_NO_CHAO - t, olhar: 0, tornozelo: PT.tornozelo, pe: 0, abre: 42 }; },
@@ -244,7 +242,7 @@
       musculos: 'Coxa da frente e glúteo',
       dicas: ['Passo largo para trás; tronco alto, olhar à frente', 'Desça reto até os dois joelhos dobrarem em 90 graus', 'Suba pelo calcanhar da frente; depois troque de perna'],
       erros: ['Joelho da frente caindo para dentro', 'Passo curto, com o calcanhar da frente saindo do chão'],
-      forca: { quadriceps: true, gluteo: true }, fases: { ida: 'Pé atrás, depois desça', topo: 'Joelho perto do chão', volta: 'Suba, depois volte o pé', base: 'Em pé' },
+      forca: { quadriceps: true, gluteo: true }, ajuda: { posterior: true }, fases: { ida: 'Pé atrás, depois desça', topo: 'Joelho perto do chão', volta: 'Suba, depois volte o pé', base: 'Em pé' },
       tempo: { ida: 2.6, topo: 0.5, volta: 2.2, base: 0.6 },
       pose: afundo,
     },

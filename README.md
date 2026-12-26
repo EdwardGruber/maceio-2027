@@ -58,7 +58,7 @@ A foto passa pelos servidores do Google para ser gerada; o app pede esse aceite 
 
 ## Planos de treino
 
-Cada pessoa pode ter um plano semanal, que aparece em **Hoje**. O app guia o treino exercício por exercício, com um boneco que mostra o movimento, bi-set, descanso cronometrado e a carga da última vez. Na corrida, uma voz avisa quando correr e quando andar.
+Cada pessoa pode ter um plano semanal, que aparece em **Hoje**. O app guia o treino exercício por exercício, com um manequim animado que mostra o movimento e os músculos que trabalham, bi-set, descanso cronometrado e a carga da última vez. Na corrida, uma voz avisa quando correr e quando andar.
 
 O repositório tem só os exercícios. **Os planos ficam na planilha**, porque dizem respeito a cada pessoa. Para enviar, monte um arquivo JSON fora do repositório, no formato que `treinos.js` confere, e rode:
 

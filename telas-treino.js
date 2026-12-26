@@ -111,7 +111,7 @@
     return e ? `<section class="palco-treino"><svg role="img" aria-label="${esc(e.nome)}" viewBox="${e.caixa}" data-ex="${esc(ex)}" data-quem="${quem}">${B.desenhar(e, 0, 0, quem)}</svg><p class="fase-mov"></p>
       <button type="button" class="lento" data-acao="lento" aria-pressed="${!!lento}">Câmera lenta</button></section>` : '';
   };
-  const comoFazer = (e, nota) => `${nota ? `<p class="faixa">${esc(nota)}</p>` : ''}${e.dicas.length ? `<section class="bloco"><h2>Como fazer</h2><ul class="dicas">${e.dicas.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section><section class="bloco"><h2>Evite</h2><ul class="dicas">${e.erros.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="mudo">Em laranja: ${esc(e.musculos || '').replace(/^./, (c) => c.toLowerCase())}.</p></section>` : ''}`;
+  const comoFazer = (e, nota) => `${nota ? `<p class="faixa">${esc(nota)}</p>` : ''}${e.dicas.length ? `<section class="bloco"><h2>Como fazer</h2><ul class="dicas">${e.dicas.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section><section class="bloco"><h2>Evite</h2><ul class="dicas">${e.erros.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="mudo">Em vermelho: ${esc(e.musculos || '').replace(/^./, (c) => c.toLowerCase())}. Em rosado, os músculos que ajudam.</p></section>` : ''}`;
 
   function verExercicio(ex, quem) {
     const e = exercicio(ex);
