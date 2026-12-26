@@ -116,6 +116,10 @@ Na primeira vez, cada aparelho conecta com URL e chave e diz qual das duas pesso
 
 **Como o `agy` 1.6.4 é chamado** (verificado): com a foto na pasta de trabalho, `agy -p "<instrução>" --mode accept-edits --model gemini-4-neon-low --output-format json`, com a entrada padrão fechada. A instrução manda usar a ferramenta de imagem uma vez, com a foto como referência e o nome `meta`, sem comandos de terminal (nesse modo eles são negados). A resposta é um JSON com `conversation_id` e `status`; a imagem sai em `~/.gemini/antigravity-cli/brain/<conversation_id>/meta_*.jpg`, em 864 × 1152. `status` `SUCCESS` não basta: sem o arquivo, é falha. Às vezes ele gera mais de uma imagem na mesma chamada (visto em 1 de 6): vale a mais recente.
 
+## Ângulos (acrescentado em 2026-12-26)
+
+Além da frente, cada pessoa pode tirar o antes e o depois de lado e de costas. São opcionais. A meta continua sendo uma imagem só, de frente, e só essa foto vai para o Gemini. Lado e costas do antes entram até abrir o depois. Só a frente libera a votação.
+
 ## Final
 
 Nos 7 dias antes da viagem, a tela Corpo libera a foto "depois". Com as duas prontas, cada um vota em quem chegou mais perto da própria meta. O voto fica escondido até os dois votarem. Votos iguais dão o título; votos diferentes, empate. O título das fotos é separado do placar de pontos e não soma nele.

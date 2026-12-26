@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const R = Regras;
-  const VERSAO = '1.0';
+  const VERSAO = '1.1';
   const CHAVE = 'maceio2027:v1';
   const ID_BACKUP = 'maceio-2027';
   const LIMITE_AGUA = 10000;
@@ -50,7 +50,7 @@
   }
 
   /* ---------- tela ---------- */
-  const ui = { vista: 'hoje', dia: null, mes: hoje().slice(0, 7), corpoDe: null, comparar: 'antes-meta', corte: 50, feedAte: 20, passo: 'inicio', redesenhar: false };
+  const ui = { vista: 'hoje', dia: null, mes: hoje().slice(0, 7), corpoDe: null, angulo: 'frente', comparar: 'antes-meta', corte: 50, feedAte: 20, passo: 'inicio', redesenhar: false };
   let fila = new Set();
   let pedidoInstalar = null;
   let diaDesenhado = hoje();
@@ -142,7 +142,7 @@
   function abrirForm(tipo, extras = {}) {
     const dia = extras.dia || ui.dia || hoje();
     form = { tipo, dia, ...extras };
-    const [titulo, corpo] = Telas.FORMULARIOS[tipo](contexto(), dia, banco.eu ? R.resumoDia(banco.estado, banco.eu, dia) : null, extras.registro, extras.previa);
+    const [titulo, corpo] = Telas.FORMULARIOS[tipo](contexto(), dia, banco.eu ? R.resumoDia(banco.estado, banco.eu, dia) : null, extras.registro, extras.previa, form);
     abrirFolha(Telas.folha(titulo, corpo, tipo));
   }
 
@@ -214,7 +214,7 @@
 
   function mostrarPreviaCorpo(foto, previa) {
     const antiga = form;
-    abrirFolha(Telas.folha(antiga.tipo === 'antes' ? 'Foto do antes' : 'Foto do depois', `<img class="previa" style="width:210px;height:280px" src="${previa}" alt="Foto escolhida"><p class="erro" role="alert"></p>
+    abrirFolha(Telas.folha(`${Telas.NOMES_FOTO[antiga.momento]}, ${Telas.DE_ANGULO[antiga.angulo]}`, `<img class="previa" style="width:210px;height:280px" src="${previa}" alt="Foto escolhida"><p class="erro" role="alert"></p>
       <div class="dois"><button type="button" class="btn cheio" data-acao="usar-corpo">Usar esta foto</button><button type="button" class="btn contorno" data-acao="repetir-corpo">Tirar outra</button></div>`));
     if (antiga.previa) URL.revokeObjectURL(antiga.previa);
     form = { ...antiga, foto, previa, previaNova: true };
@@ -225,27 +225,30 @@
     if (f.salvando) return;
     f.salvando = true;
     const eu = banco.eu;
-    const id = `${eu}|${f.tipo}`;
+    const { momento, angulo } = f;
+    const id = Telas.idCorpo(eu, momento, angulo);
+    const paraMeta = momento === 'antes' && angulo === 'frente';
     let foto;
     try {
-      foto = await guardarFoto(f.tipo, f.foto);
+      foto = await guardarFoto(momento, f.foto);
     } catch (e) {
       f.salvando = false;
       erroNoForm(textoDoErroDeFoto(e));
       return;
     }
     const velha = banco.estado.corpo[id];
-    if (f.tipo === 'antes') {
+    if (paraMeta) {
       gravar('pessoas', { ...banco.estado.pessoas[eu], altura: f.altura, objetivo: f.objetivo });
       if (R.pesoEm(banco.estado, eu, hoje()) !== f.kg) gravarPeso(f.kg);
     }
-    gravar('corpo', { id, pessoa: eu, momento: f.tipo, foto, criadoEm: Date.now(), aceite: true });
-    if (f.tipo === 'antes') pedirMeta(foto);
+    gravar('corpo', { id, pessoa: eu, momento, angulo, foto, criadoEm: Date.now(), aceite: true });
+    if (paraMeta) pedirMeta(foto);
     fecharFolha();
     ui.corpoDe = eu;
+    ui.angulo = angulo;
     concluir();
     if (velha && velha.foto) Fotos.apagar([velha.foto]).catch(() => {});
-    avisar(f.tipo === 'antes' ? 'Foto guardada. A meta entrou na fila.' : 'Foto do depois guardada.');
+    avisar(paraMeta ? 'Foto guardada. A meta entrou na fila.' : `Foto ${Telas.DE_ANGULO[angulo]} guardada.`);
   }
 
   /* ---------- toques ---------- */
@@ -272,7 +275,8 @@
     abrir: (el) => {
       const tipo = el.dataset.form;
       if (['agua', 'sono'].includes(tipo) && !diaEditavel()) return;
-      abrirForm(tipo);
+      const deCorpo = { antes: { momento: 'antes', angulo: 'frente' }, depois: { momento: 'depois', angulo: 'frente' }, angulo: { momento: el.dataset.momento, angulo: el.dataset.angulo } };
+      abrirForm(tipo, deCorpo[tipo]);
     },
     dia: (el) => { ui.dia = el.dataset.dia || null; desenhar(); scrollTo(0, 0); },
     passo: (el) => { ui.passo = el.dataset.passo; desenhar(); scrollTo(0, 0); },
@@ -344,6 +348,7 @@
       desenhar();
     },
 
+    angulo: (el) => { ui.angulo = el.dataset.angulo; desenhar(); },
     'corpo-de': (el) => { ui.corpoDe = el.dataset.pessoa; desenhar(); },
     comparar: (el) => { ui.comparar = el.dataset.par; desenhar(); },
     'usar-corpo': salvarCorpo,
@@ -514,6 +519,7 @@
       escolherFoto(origem, mostrarPreviaCorpo);
     },
     depois: (d, origem) => { form.origem = origem; escolherFoto(origem, mostrarPreviaCorpo); },
+    angulo: (d, origem) => ENVIOS.depois(d, origem),
     'outra-meta': (d) => { const { antes } = minhaSituacao(); fecharE(() => pedirMeta(antes.foto, String(d.observacao || '').trim().slice(0, 200))); avisar('Pedido na fila. Abra o gerador no PC.'); },
     novo: (d) => {
       const datas = lerDatas(d);

@@ -113,3 +113,65 @@ test('textos de tempo e quantidade', () => {
   assert.equal(T.quando(new Date(2027, 2, 18, 7, 0).getTime(), AGORA), 'hoje às 7h');
   assert.equal(T.quando(new Date(2027, 2, 10, 7, 5).getTime(), AGORA), '10 de março às 7h05');
 });
+
+/* ---------- ângulos do corpo: a frente guarda o id antigo, sem sufixo ---------- */
+const foto = (e, p, momento, angulo) => {
+  const id = angulo ? `${p}|${momento}|${angulo}` : `${p}|${momento}`;
+  e.corpo[id] = { id, pessoa: p, momento, angulo: angulo || 'frente', foto: `${momento}-${angulo || 'frente'}-${p}`, criadoEm: 5, atualizadoEm: 1 };
+};
+const comFrente = () => { const e = jogo(); foto(e, 'p1', 'antes'); return e; };
+const meu = (e, extra = {}) => T.corpo(ctx(e, { ...extra, ui: { corpoDe: 'p1', angulo: 'frente', ...(extra.ui || {}) } }));
+
+test('sem a foto de frente, o app não oferece lado nem costas', () => {
+  assert.ok(!/data-angulo="(lado|costas)"/.test(meu(jogo())));
+});
+
+test('com a frente feita, oferece lado e costas do antes; feitas, some o pedido', () => {
+  const e = comFrente();
+  assert.match(meu(e), /data-form="angulo" data-momento="antes" data-angulo="lado"/);
+  assert.match(meu(e), /data-form="angulo" data-momento="antes" data-angulo="costas"/);
+  foto(e, 'p1', 'antes', 'lado');
+  foto(e, 'p1', 'antes', 'costas');
+  e.escolhas.p1 = { id: 'p1', pessoa: 'p1', meta: 'x', atualizadoEm: 1 };
+  assert.ok(!/data-form="angulo"/.test(meu(e)), 'com a meta aceita, o antes não muda mais');
+});
+
+test('ângulo do antes que falta pode entrar até abrir o depois, e não durante ele', () => {
+  const e = comFrente();
+  e.escolhas.p1 = { id: 'p1', pessoa: 'p1', meta: 'x', atualizadoEm: 1 };
+  assert.match(meu(e, { hoje: '2027-07-02' }), /data-momento="antes" data-angulo="lado"/);
+  foto(e, 'p1', 'depois');
+  const fim = meu(e, { hoje: '2027-07-05' });
+  assert.ok(!/data-momento="antes" data-angulo/.test(fim));
+  assert.ok(!/data-momento="depois" data-angulo/.test(fim), 'sem o lado do antes, não há com o que comparar');
+  foto(e, 'p1', 'antes', 'lado');
+  assert.match(meu(e, { hoje: '2027-07-05' }), /data-momento="depois" data-angulo="lado"/);
+});
+
+test('cada ângulo compara as próprias fotos, e a meta aparece só na frente', () => {
+  const e = comFrente();
+  ['lado', 'costas'].forEach((a) => { foto(e, 'p1', 'antes', a); foto(e, 'p1', 'depois', a); });
+  e.pedidos['p1|5'] = { id: 'p1|5', pessoa: 'p1', criadoEm: 5, atualizadoEm: 1 };
+  e.metas['p1|5'] = { id: 'p1|5', pessoa: 'p1', situacao: 'pronta', foto: 'meta-aaaaaaaa', atualizadoEm: 1 };
+  assert.match(meu(e), /data-foto="meta-aaaaaaaa"/);
+  const lado = meu(e, { ui: { angulo: 'lado' } });
+  assert.match(lado, /data-foto="antes-lado-p1"/);
+  assert.match(lado, /data-foto="depois-lado-p1"/);
+  assert.ok(!/data-foto="(meta-aaaaaaaa|antes-frente-p1|antes-costas-p1)"/.test(lado));
+});
+
+test('sem fotos no ângulo escolhido, volta para a frente; a outra pessoa vê todos', () => {
+  const e = comFrente();
+  assert.match(meu(e, { ui: { angulo: 'costas' } }), /data-foto="antes-frente-p1"/);
+  foto(e, 'p1', 'antes', 'costas');
+  const daOutra = T.corpo(ctx(e, { eu: 'p2', ui: { corpoDe: 'p1', angulo: 'costas' } }));
+  assert.match(daOutra, /data-foto="antes-costas-p1"/);
+  assert.ok(!/data-form="angulo"/.test(daOutra), 'mas não envia foto por ela');
+});
+
+test('o depois de lado ou de costas não libera a votação sozinho', () => {
+  const e = comFrente();
+  foto(e, 'p2', 'antes');
+  ['p1', 'p2'].forEach((p) => { foto(e, p, 'antes', 'lado'); foto(e, p, 'depois', 'lado'); });
+  assert.ok(!/data-acao="votar"/.test(meu(e, { hoje: '2027-07-05' })));
+});

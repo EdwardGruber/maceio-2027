@@ -237,6 +237,10 @@
 
   /* ---------- corpo ---------- */
   const NOMES_FOTO = { antes: 'Antes', meta: 'Meta', depois: 'Depois' };
+  const ANGULOS = { frente: 'Frente', lado: 'Lado', costas: 'Costas' };
+  const DE_ANGULO = { frente: 'de frente', lado: 'de lado', costas: 'de costas' };
+  // A frente fica sem sufixo: é a foto que vai para o Gemini e que libera o depois e a votação.
+  const idCorpo = (p, momento, angulo = 'frente') => (angulo === 'frente' ? `${p}|${momento}` : `${p}|${momento}|${angulo}`);
 
   /* Tudo o que se sabe das fotos de uma pessoa. */
   function situacaoCorpo(estado, p) {
@@ -252,8 +256,21 @@
     return { antes, depois, pedido, escolha, meta, naFila, falhou: naFila && ultima && ultima.situacao === 'falhou' ? ultima.motivo || 'motivo não informado' : null };
   }
 
-  function comparador(ctx, s, nome) {
-    const fotos = { antes: s.antes && s.antes.foto, meta: s.meta && s.meta.foto, depois: s.depois && s.depois.foto };
+  function fotosDoAngulo(estado, p, s, angulo) {
+    if (angulo === 'frente') return { antes: s.antes && s.antes.foto, meta: s.meta && s.meta.foto, depois: s.depois && s.depois.foto };
+    const de = (momento) => { const r = R.vivo(estado, 'corpo', idCorpo(p, momento, angulo)); return r && r.foto; };
+    return { antes: de('antes'), depois: de('depois') };
+  }
+
+  function comparador(ctx, s, p) {
+    const nome = nomeDe(ctx.estado, p);
+    const comFoto = Object.keys(ANGULOS).filter((a) => Object.values(fotosDoAngulo(ctx.estado, p, s, a)).some(Boolean));
+    const angulo = comFoto.includes(ctx.ui.angulo) ? ctx.ui.angulo : 'frente';
+    const abas = comFoto.length > 1 ? `<div class="abas" role="group" aria-label="Ângulo">${comFoto.map((a) => `<button type="button" data-acao="angulo" data-angulo="${a}" aria-pressed="${a === angulo}">${ANGULOS[a]}</button>`).join('')}</div>` : '';
+    return abas + palco(ctx, fotosDoAngulo(ctx.estado, p, s, angulo), angulo === 'frente' ? nome : `${nome}, ${DE_ANGULO[angulo]}`);
+  }
+
+  function palco(ctx, fotos, nome) {
     const pares = [['antes', 'meta'], ['antes', 'depois'], ['depois', 'meta']].filter(([a, b]) => fotos[a] && fotos[b]);
     if (!pares.length) {
       const so = Object.keys(fotos).find((k) => fotos[k]);
@@ -268,6 +285,22 @@
         <input type="range" min="0" max="100" value="${ctx.ui.corte}" data-corte aria-label="Arraste para comparar ${NOMES_FOTO[a].toLowerCase()} e ${NOMES_FOTO[b].toLowerCase()}"></figure>`;
   }
 
+  /* Lado e costas são opcionais e não vão para o Gemini. O do antes entra até abrir o depois e, como a frente,
+     só pode ser trocado enquanto a meta não foi aceita; o do depois, só se houver com o que comparar. */
+  function outrosAngulos(ctx, s, momento) {
+    const { estado, eu } = ctx;
+    const tem = (m, a) => !!R.vivo(estado, 'corpo', idCorpo(eu, m, a));
+    const aberto = R.liberaDepois(estado, ctx.hoje);
+    const pode = momento === 'antes'
+      ? (a) => !aberto && (!tem('antes', a) || !s.escolha)
+      : (a) => aberto && !!s.depois && tem('antes', a) && !R.vivo(estado, 'votos', eu);
+    const lista = ['lado', 'costas'].filter(pode);
+    if (!lista.length) return '';
+    return `<section class="bloco"><h2>${momento === 'antes' ? 'Lado e costas' : 'Depois, de lado e de costas'}</h2>
+      <p>${momento === 'antes' ? 'Opcionais, para comparar com o depois. Estas não vão para o Gemini.' : 'A mesma pose do antes, para comparar.'}</p>
+      <div class="dois">${lista.map((a) => botao('abrir', `${tem(momento, a) ? 'Trocar' : 'Tirar'} ${DE_ANGULO[a]}`, tem(momento, a) ? 'contorno' : 'suave', `data-form="angulo" data-momento="${momento}" data-angulo="${a}"`)).join('')}</div></section>`;
+  }
+
   function passosDoDono(ctx, s) {
     const { estado, eu } = ctx;
     const c = R.config(estado);
@@ -280,15 +313,17 @@
       html += `<section class="bloco"><h2>${s.falhou ? 'A meta não saiu' : 'Meta na fila'}</h2><p>${s.falhou ? esc(s.falhou.replace(/\.?$/, '.')) : 'Falta abrir o gerador no PC. Ele cria a imagem em cerca de um minuto.'}</p>
         <details><summary>Fazer pelo app do Gemini</summary><p>Copie o prompt, mande no Gemini junto com a sua foto do antes e envie aqui a imagem que ele criar.</p>
         <div class="dois">${botao('copiar-prompt', 'Copiar prompt', 'suave')}${botao('meta-mao', 'Enviar a meta', 'suave')}</div></details>
-        ${elo('abrir', 'Trocar a foto do antes', 'data-form="antes"')}</section>`;
+        ${elo('abrir', 'Trocar a foto de frente', 'data-form="antes"')}</section>`;
     } else if (s.meta && !s.escolha) {
       html += `<section class="bloco"><h2>Essa é a sua meta?</h2><p>Se aceitar, ela fica fixa até o fim. Se não gostou, peça outra e diga o que mudar.</p>
         <div class="dois">${botao('aceitar-meta', 'Aceitar esta meta', 'cheio')}${botao('abrir', 'Pedir outra', 'contorno', 'data-form="outra-meta"')}</div></section>`;
     }
+    html += outrosAngulos(ctx, s, 'antes');
     if (R.liberaDepois(estado, ctx.hoje)) {
       html += s.depois
         ? (R.vivo(estado, 'votos', eu) ? '' : `<section class="bloco linha"><p>Foto do depois enviada.</p>${elo('abrir', 'Trocar', 'data-form="depois"')}</section>`)
         : `<section class="bloco vazio"><h2>Hora do depois</h2><p>Mesma roupa, mesma pose e mesma luz da foto do antes.</p>${botao('abrir', 'Tirar a foto do depois', 'cheio', 'data-form="depois"')}</section>`;
+      html += outrosAngulos(ctx, s, 'depois');
     } else {
       html += `<p class="mudo">A foto do depois abre em ${diaMes(R.somaDias(c.viagem, -7))}.</p>`;
     }
@@ -321,7 +356,7 @@
     const deOutra = s.antes ? (s.naFila && !s.meta ? '<p class="mudo">A meta ainda não foi gerada.</p>' : '') : `<section class="bloco vazio"><p>${esc(nome)} ainda não tirou a foto do antes.</p></section>`;
     return `${topo('Corpo')}<div class="conteudo">${faixaFila(ctx)}
       <div class="abas" role="group" aria-label="De quem">${[eu, outra].map((p) => `<button type="button" data-acao="corpo-de" data-pessoa="${p}" aria-pressed="${p === de}">${vela(p, 20)}${p === eu ? 'Você' : esc(nomeDe(estado, p))}</button>`).join('')}</div>
-      ${comparador(ctx, s, nome)}${meu ? passosDoDono(ctx, s) : deOutra}${votacao(ctx)}</div>`;
+      ${comparador(ctx, s, de)}${meu ? passosDoDono(ctx, s) : deOutra}${votacao(ctx)}</div>`;
   }
 
   /* ---------- ajustes ---------- */
@@ -415,9 +450,11 @@
         ${campo('Legenda (opcional)', `<input name="legenda" maxlength="140" autocomplete="off" value="${esc(v.legenda || '')}">`)}${fim(t && t.id ? 'Salvar treino' : 'Postar treino')}
         ${t && t.id ? elo('excluir-treino', 'Excluir treino', `data-id="${esc(t.id)}"`) : ''}`];
     },
+    angulo: (ctx, dia, r, t, previa, f) => [`${NOMES_FOTO[f.momento]}, ${DE_ANGULO[f.angulo]}`, `<ul class="dicas"><li>${f.angulo === 'lado' ? 'De perfil, olhando para a frente, sempre o mesmo lado' : 'De costas, pés na mesma posição da foto de frente'}</li><li>Braços soltos, sem encolher a barriga</li><li>A mesma roupa, o mesmo lugar e a mesma distância</li></ul><p class="erro" role="alert"></p>
+        <div class="dois"><button class="btn cheio" value="camera">${icone('camera', 20)}Câmera</button><button class="btn contorno" value="galeria">Galeria</button></div>`],
     antes: (ctx) => {
       const p = R.vivo(ctx.estado, 'pessoas', ctx.eu) || {};
-      return ['Foto do antes', `<ul class="dicas"><li>Corpo inteiro, de frente, braços soltos</li><li>Roupa de treino mais justa, a mesma que vai usar no fim</li><li>Fundo liso e luz de frente</li></ul>
+      return ['Foto do antes, de frente', `<ul class="dicas"><li>Corpo inteiro, de frente, braços soltos</li><li>Roupa de treino mais justa, a mesma que vai usar no fim</li><li>Fundo liso e luz de frente</li></ul>
         <fieldset><legend>O que você quer até a viagem?</legend>${radios('objetivo', OBJETIVOS, p.objetivo)}</fieldset>
         <div class="dois">${campo('Altura em cm', numero('altura', p.altura))}${campo('Peso em kg', numero('kg', R.pesoEm(ctx.estado, ctx.eu, ctx.hoje)))}</div>
         <label class="aceite"><input type="checkbox" name="aceite" required><span>Tenho 18 anos ou mais e aceito que esta foto seja enviada ao Google para criar a imagem da meta. Ela fica guardada no Drive de quem criou a planilha.</span></label>
@@ -443,7 +480,7 @@
   const VISTAS = [['hoje', 'Hoje'], ['feed', 'Feed'], ['placar', 'Placar'], ['corpo', 'Corpo'], ['ajustes', 'Ajustes']];
   const barra = (vista) => `<nav class="barra" aria-label="Seções">${VISTAS.map(([v, t]) => `<button type="button" data-acao="ir" data-vista="${v}" ${v === vista ? 'aria-current="page"' : ''}><span>${icone(v)}</span>${t}</button>`).join('')}</nav>`;
 
-  const api = { hoje, feed, placar, corpo, ajustes, entrada, barra, folha, FORMULARIOS, OBJETIVOS, situacaoCorpo, nomeDe, horas, litros, diaExtenso, diaMes, quando, imagem };
+  const api = { hoje, feed, placar, corpo, ajustes, entrada, barra, folha, FORMULARIOS, OBJETIVOS, NOMES_FOTO, DE_ANGULO, idCorpo, situacaoCorpo, nomeDe, horas, litros, diaExtenso, diaMes, quando, imagem };
   if (noNode) module.exports = api;
   else raiz.Telas = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
