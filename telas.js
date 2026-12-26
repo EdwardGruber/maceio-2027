@@ -159,7 +159,7 @@
   function post(ctx, t) {
     const nome = nomeDe(ctx.estado, t.pessoa);
     const doDia = R.hojeLocal(new Date(t.criadoEm)) === t.dia;
-    const enviando = ctx.fila.has(t.foto);
+    const enviando = !!ctx.conexao && ctx.fila.has(t.foto);
     return `<article class="post"><button type="button" class="post-foto" data-acao="ver-treino" data-id="${esc(t.id)}" aria-label="Ampliar a foto">${imagem(ctx, t.foto, `Treino de ${nome}: ${t.atividade}`)}</button>
       <div><p class="quem">${vela(t.pessoa)}${esc(nome)}</p><h2>${esc(t.atividade)}</h2><p class="tempo">${horas(t.minutos)}</p>
       ${t.legenda ? `<p class="legenda">${esc(t.legenda)}</p>` : ''}

@@ -75,14 +75,15 @@
     if (foco) { const alvo = $(foco, app); if (alvo) alvo.focus({ preventScroll: true }); }
   }
 
-  /* A peça nasce onde estava no desenho anterior e desliza até o lugar novo. */
+  /* As peças nascem onde estavam no desenho anterior e deslizam até o lugar novo. Primeiro todas no lugar
+     antigo, depois todas para o novo: medir a tela no meio faria as seguintes saírem do zero. */
   function animar(app) {
-    app.querySelectorAll('[data-anima]').forEach((el) => {
-      const novo = el.dataset.transform;
-      const antigo = ultimos[el.dataset.anima];
-      ultimos[el.dataset.anima] = novo;
-      el.style.transform = antigo || novo;
-      if (antigo && antigo !== novo) { el.getBoundingClientRect(); el.style.transform = novo; }
+    const pecas = [...app.querySelectorAll('[data-anima]')];
+    pecas.forEach((el) => { el.style.transform = ultimos[el.dataset.anima] || el.dataset.transform; });
+    app.getBoundingClientRect();
+    pecas.forEach((el) => {
+      ultimos[el.dataset.anima] = el.dataset.transform;
+      el.style.transform = el.dataset.transform;
     });
   }
 
@@ -548,7 +549,7 @@
     try {
       r = await Sincronia.chamar({ url, chave, corpo: { desde: 0, mudancas: [] }, buscar: (u, o) => fetch(u, o) });
     } catch (e) {
-      throw new Error(mensagemSinc(e));
+      throw new Error(e.message === 'chave' ? 'A planilha recusou a chave. Confira se ela foi copiada inteira.' : mensagemSinc(e));
     }
     const nova = { url, chave, desde: r.seq, ultima: Date.now() };
     const daPlanilha = R.estadoNovo();
