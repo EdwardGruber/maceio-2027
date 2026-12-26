@@ -1,5 +1,5 @@
 /* Maceió 2027: abre o app sem internet. Não toca nas chamadas à planilha, e as fotos não ficam aqui (ver fotos.js). */
-const VERSAO = 'maceio-7';
+const VERSAO = 'maceio-9';
 const ARQUIVOS = [
   './', 'estilo.css', 'regras.js', 'sincronia.js', 'prompt.js', 'fotos.js', 'desenhos.js', 'telas.js', 'app.js',
   'boneco.js', 'exercicios-academia.js', 'exercicios-superiores.js', 'exercicios-chao.js', 'exercicios-casa.js', 'treinos.js', 'telas-treino.js', 'treino-app.js',

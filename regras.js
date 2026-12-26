@@ -69,19 +69,34 @@
   const diasDeTreino = (estado, pessoa, hoje) => diasValidos(estado, hoje).filter((d) => resumoDia(estado, pessoa, d).treinou).length;
   const pontosDaSemana = (estado, pessoa, segunda, hoje) => somaPontos(estado, pessoa, diasValidos(estado, hoje, segunda, somaDias(segunda, 6)));
 
-  /* Uma semana só entra quando o domingo dela passou, ou a viagem começou. */
+  /* De onde vieram os pontos de cada um. A soma dos três é o total. */
+  function origem(estado, pessoa, hoje) {
+    const dias = diasValidos(estado, hoje).map((d) => resumoDia(estado, pessoa, d));
+    const vezes = (campo) => dias.filter((d) => d[campo]).length;
+    return { treino: vezes('treinou') * PONTOS.treino, agua: vezes('aguaOk') * PONTOS.agua, sono: vezes('sonoOk') * PONTOS.sono };
+  }
+
+  /* Quem levou a semana que começa em `seg`: 'p1', 'p2' ou 'empate'. Vazio enquanto ela não fecha:
+     uma semana só entra quando o domingo dela passou, ou a viagem começou. */
+  function vencedorDaSemana(estado, seg, hoje) {
+    const c = config(estado);
+    if (!c) return '';
+    const ultimo = somaDias(c.viagem, -1);
+    const fim = [somaDias(seg, 6), ultimo].sort()[0];
+    if (seg > ultimo || fim < c.inicio || fim >= hoje) return '';
+    const a = pontosDaSemana(estado, 'p1', seg, hoje);
+    const b = pontosDaSemana(estado, 'p2', seg, hoje);
+    return a === b ? 'empate' : a > b ? 'p1' : 'p2';
+  }
+
   function semanas(estado, hoje) {
     const r = { p1: 0, p2: 0, empates: 0 };
     const c = config(estado);
     if (!c) return r;
-    const ultimo = somaDias(c.viagem, -1);
-    for (let seg = segundaDe(c.inicio); seg <= ultimo; seg = somaDias(seg, 7)) {
-      const fim = [somaDias(seg, 6), ultimo].sort()[0];
-      if (fim >= hoje) break;
-      const a = pontosDaSemana(estado, 'p1', seg, hoje);
-      const b = pontosDaSemana(estado, 'p2', seg, hoje);
-      if (a === b) r.empates += 1;
-      else r[a > b ? 'p1' : 'p2'] += 1;
+    for (let seg = segundaDe(c.inicio); seg < c.viagem; seg = somaDias(seg, 7)) {
+      const v = vencedorDaSemana(estado, seg, hoje);
+      if (!v) break;
+      r[v === 'empate' ? 'empates' : v] += 1;
     }
     return r;
   }
@@ -123,7 +138,7 @@
   const api = {
     COLECOES, PONTOS, PONTOS_DO_DIA, SONO_MINIMO, estadoNovo, vivos, vivo, outra,
     hojeLocal, somaDias, diasEntre, segundaDe, config, diaVale, podeEditar, faltam, liberaDepois,
-    pesoEm, metaAgua, resumoDia, total, diasDeTreino, pontosDaSemana, semanas, sequencia, medias, placar, resultadoDosVotos,
+    pesoEm, metaAgua, resumoDia, total, diasDeTreino, pontosDaSemana, origem, vencedorDaSemana, semanas, sequencia, medias, placar, resultadoDosVotos,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Regras = api;

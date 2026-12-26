@@ -120,34 +120,73 @@ h2 small { font: 600 13px var(--texto); }
 .curtiu.p2 svg { color: var(--p2); }
 
 /* ---------- placar ---------- */
-.dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-.dupla .quem { flex-wrap: wrap; min-height: 24px; }
-.dupla .pilula { padding: 0 8px; border-radius: 10px; font: 700 12px/20px var(--texto); }
-.total { font: 900 clamp(56px, 18.5vw, 78px)/1 var(--titulo); }
-.semana { display: flex; gap: 16px; font-size: 16px; font-weight: 600; flex-wrap: wrap; justify-content: flex-end; }
-.semana b { font: 900 22px/26px var(--titulo); }
-.vencidas { display: grid; gap: 6px; margin-top: 6px; }
-.vencidas p { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-.vencidas span { font-weight: 600; margin-left: 6px; }
+.duelo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; margin-top: 10px; }
+.duelo > div:last-child { text-align: right; }
+.duelo > div:last-child .quem { flex-direction: row-reverse; }
+.total { font: 900 clamp(56px, 18.5vw, 78px)/1 var(--titulo); font-variant-numeric: tabular-nums; }
+.cabo { display: flex; gap: 3px; height: 10px; margin-top: 8px; }
+.cabo i { min-width: 10px; flex-basis: 0; border-radius: 5px; transition: flex-grow .5s ease-out; }
+.cabo .p1 { background: var(--p1); }
+.cabo .p2 { background: var(--p2); }
+.cabo.zerado i { background: var(--raso); }
+.veredito { margin-top: 8px; font: 800 17px/22px var(--titulo); text-align: center; text-wrap: balance; }
+.placar { gap: 20px; }
+.placar .bloco { padding-top: 16px; }
+.placar > .bloco:first-child { padding-top: 0; }
+.placar table { table-layout: fixed; }
+.semana { margin-top: 8px; border-collapse: separate; border-spacing: 0 6px; }
+.semana tbody tr { border: 0; }
+.semana th, .semana td { padding: 0; text-align: center; vertical-align: middle; }
+.semana thead th { font: 600 12px/16px var(--texto); color: var(--mudo); }
+.semana thead th.agora { color: var(--tinta); font-weight: 700; }
+.semana thead td, .semana th[scope=row] { width: 30px; }
+.semana th[scope=row] { text-align: left; }
+.semana th[scope=row] span { display: block; height: 24px; }
+.semana thead th:last-child, .semana .soma { width: 52px; text-align: right; }
+.soma { font: 900 24px/32px var(--titulo); }
+.pt { display: block; width: 32px; margin: 0 auto; border-radius: 9px; font: 800 16px/32px var(--titulo); }
+.pt.p1 { background: var(--p1); }
+.pt.p2 { background: var(--p2); color: #fff; }
+.pt.zero { background: var(--apoio); color: var(--mudo); }
+.pt.agora { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tinta); }
+.pt.depois { width: 6px; height: 6px; border-radius: 50%; background: var(--apoio); }
+.vencidas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 8px; font-size: 14px; }
+.vencidas span { color: var(--mudo); font-weight: 600; }
+.bloco > .semana + .mudo { margin-top: 8px; }
+.origem { display: grid; gap: 10px; margin-top: 10px; }
+.par { display: grid; grid-template-columns: 42px minmax(0, 1fr) 76px minmax(0, 1fr) 42px; align-items: center; gap: 8px; }
+.par > b { font: 900 20px/24px var(--titulo); }
+.par > p ~ b { order: 5; text-align: right; }
+.par p { font-weight: 700; font-size: 15px; line-height: 18px; text-align: center; }
+.par small { display: block; font-weight: 400; font-size: 12px; line-height: 15px; }
+.trilha { display: flex; height: 14px; border-radius: 7px; background: var(--apoio); overflow: hidden; }
+.trilha:first-of-type { justify-content: flex-end; }
+.trilha i { border-radius: 7px; }
+.trilha i { box-shadow: inset 0 0 0 2px var(--tinta); }
+.trilha .p1 { background: var(--p1); }
+.trilha .p2 { background: var(--p2); }
 .mes h2 { flex: 1; }
 .mes { gap: 0; }
-.calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; row-gap: 4px; }
+.calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 50px; text-align: center; row-gap: 2px; }
 .calendario small { font-weight: 600; font-size: 12px; }
-.dia { display: flex; flex-direction: column; align-items: center; min-height: 48px; color: var(--mudo); }
+.dia { display: flex; flex-direction: column; align-items: center; min-height: 44px; color: var(--mudo); }
 .dia b { min-width: 24px; padding: 0 5px; border-radius: 9px; font: 400 12px/17px var(--texto); }
 .dia.passou b { font-weight: 700; color: var(--tinta); }
 .dia.agora b { background: var(--tinta); color: #fff; }
 .dia.viagem b { background: var(--p1); color: var(--tinta); font-weight: 700; }
 .dia i { font: 600 12px/16px var(--texto); color: var(--tinta); }
-.legenda-velas { display: flex; flex-wrap: wrap; gap: 4px 16px; font-weight: 600; font-size: 13px; }
-.legenda-velas span { display: inline-flex; align-items: center; gap: 4px; }
+.calendario .sem { display: grid; place-items: center; margin-left: 6px; border-left: 2px solid var(--apoio); }
+.calendario + .mudo { margin-top: 8px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 thead th { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
 th[scope=col] { width: 25%; }
 tbody tr { border-top: 2px solid var(--apoio); }
 th, td { padding: 6px 0; text-align: right; font-weight: 400; vertical-align: baseline; }
 th[scope=row] { text-align: left; }
-.regra { border-top: 2px solid var(--apoio); padding-top: 10px; }
+.ritmo { margin-top: 4px; }
+.ritmo th, .ritmo td { padding: 8px 0; }
+.ritmo tbody tr { border-top-width: 1px; }
+.ritmo + .mudo { margin-top: 6px; }
 
 /* ---------- corpo ---------- */
 .abas { display: flex; gap: 8px; }

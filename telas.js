@@ -178,7 +178,10 @@
   }
 
   /* ---------- placar ---------- */
-  function calendario(ctx) {
+  const INICIAIS = [['S', 'segunda'], ['T', 'terça'], ['Q', 'quarta'], ['Q', 'quinta'], ['S', 'sexta'], ['S', 'sábado'], ['D', 'domingo']];
+  const quemVenceu = (nomes, v) => (v === 'empate' ? 'empate' : `${nomes[v]} venceu`);
+
+  function calendario(ctx, nomes) {
     const { estado } = ctx;
     const c = R.config(estado);
     const mes = ctx.ui.mes;
@@ -186,7 +189,10 @@
     const primeiro = `${mes}-01`;
     const total = R.diasEntre(primeiro, m === 12 ? `${a + 1}-01-01` : `${a}-${dois(m + 1)}-01`);
     const vazios = R.diasEntre(R.segundaDe(primeiro), primeiro);
-    const nomes = { p1: nomeDe(estado, 'p1'), p2: nomeDe(estado, 'p2') };
+    const daSemana = (seg) => {
+      const v = R.vencedorDaSemana(estado, seg, ctx.hoje);
+      return `<span class="sem" ${v ? `role="img" aria-label="Semana: ${quemVenceu(nomes, v)}"` : ''}>${!v ? '' : v === 'empate' ? velas(26, true, true) : vela(v, 24)}</span>`;
+    };
     let celulas = '<span></span>'.repeat(vazios);
     for (let n = 1; n <= total; n += 1) {
       const dia = `${mes}-${dois(n)}`;
@@ -194,15 +200,47 @@
       const t1 = passou && R.resumoDia(estado, 'p1', dia).treinou;
       const t2 = passou && R.resumoDia(estado, 'p2', dia).treinou;
       const rotulo = !passou ? '' : t1 && t2 ? 'os dois treinaram' : t1 ? `só ${nomes.p1} treinou` : t2 ? `só ${nomes.p2} treinou` : 'ninguém treinou';
-      celulas += `<span class="dia ${dia === ctx.hoje ? 'agora' : ''} ${passou ? 'passou' : ''} ${dia === c.viagem ? 'viagem' : ''}" ${rotulo ? `role="img" aria-label="Dia ${n}: ${esc(rotulo)}"` : ''}><b>${n}</b>${passou ? velas(32, t1, t2) : dia === c.viagem ? '<i>viagem</i>' : ''}</span>`;
+      celulas += `<span class="dia ${dia === ctx.hoje ? 'agora' : ''} ${passou ? 'passou' : ''} ${dia === c.viagem ? 'viagem' : ''}" ${rotulo ? `role="img" aria-label="Dia ${n}: ${rotulo}"` : ''}><b>${n}</b>${passou ? velas(28, t1, t2) : dia === c.viagem ? '<i>viagem</i>' : ''}</span>`;
+      const fimDaLinha = (vazios + n) % 7 === 0;
+      if (fimDaLinha || n === total) celulas += `${fimDaLinha ? '' : '<span></span>'.repeat(7 - ((vazios + n) % 7))}${daSemana(R.segundaDe(dia))}`;
     }
     const antes = primeiro > c.inicio;
     const depois = `${mes}-31` < c.viagem;
     return `<section class="bloco"><div class="linha mes"><h2>${MESES[m - 1].replace(/^./, (x) => x.toUpperCase())}${a === 2027 ? '' : ` de ${a}`}</h2>
         <button type="button" class="seta" data-acao="mes" data-passo="-1" aria-label="Mês anterior" ${antes ? '' : 'disabled'}>${icone('antes', 20)}</button>
         <button type="button" class="seta" data-acao="mes" data-passo="1" aria-label="Próximo mês" ${depois ? '' : 'disabled'}>${icone('depois', 20)}</button></div>
-      <div class="calendario"><small aria-hidden="true">S</small><small aria-hidden="true">T</small><small aria-hidden="true">Q</small><small aria-hidden="true">Q</small><small aria-hidden="true">S</small><small aria-hidden="true">S</small><small aria-hidden="true">D</small>${celulas}</div>
-      <p class="legenda-velas"><span>${velas(24, true, false)}${esc(nomes.p1)}</span><span>${velas(24, false, true)}${esc(nomes.p2)}</span><span>${velas(24, true, true)}os dois</span></p></section>`;
+      <div class="calendario">${INICIAIS.map(([l]) => `<small aria-hidden="true">${l}</small>`).join('')}<small class="sem" aria-hidden="true">venceu</small>${celulas}</div>
+      <p class="mudo">A vela marca o dia com treino; na última coluna, quem levou a semana.</p></section>`;
+  }
+
+  /* Os pontos de cada dia da semana, uma linha por pessoa. */
+  function semanaAtual(ctx, nomes) {
+    const { estado } = ctx;
+    const c = R.config(estado);
+    const seg = R.segundaDe(ctx.hoje);
+    const dias = INICIAIS.map((_, i) => R.somaDias(seg, i));
+    const ultimo = R.somaDias(c.viagem, -1);
+    const fecha = ultimo < dias[6] ? `fecha em ${diaMes(ultimo)}` : ctx.hoje === dias[6] ? 'fecha hoje à noite' : 'fecha domingo à noite';
+    const linha = (x) => `<tr><th scope="row"><span role="img" aria-label="${nomes[x]}">${vela(x, 24)}</span></th>${dias.map((d) => {
+      if (!R.diaVale(estado, d)) return '<td></td>';
+      if (d > ctx.hoje) return '<td><span class="pt depois" aria-hidden="true"></span></td>';
+      const n = R.resumoDia(estado, x, d).pontos;
+      return `<td><span class="pt ${n ? x : 'zero'} ${d === ctx.hoje ? 'agora' : ''}">${n}</span></td>`;
+    }).join('')}<td class="soma">${R.pontosDaSemana(estado, x, seg, ctx.hoje)}</td></tr>`;
+    return `<div class="linha"><h2>Esta semana</h2><p class="mudo">${fecha}</p></div>
+      <table class="semana"><thead><tr><td></td>${INICIAIS.map(([l, nome], i) => `<th scope="col" abbr="${nome}" ${dias[i] === ctx.hoje ? 'class="agora"' : ''}>${l}</th>`).join('')}<th scope="col">Total</th></tr></thead>
+        <tbody>${linha('p1')}${linha('p2')}</tbody></table>`;
+  }
+
+  function origemDosPontos(estado, hoje, nomes) {
+    const o = { p1: R.origem(estado, 'p1', hoje), p2: R.origem(estado, 'p2', hoje) };
+    const maior = Math.max(...Object.values(o.p1), ...Object.values(o.p2));
+    const regra = 'Treino com foto vale 3, meta de água vale 1 e 7 horas de sono valem 1.';
+    if (!maior) return `<section class="bloco"><h2>De onde vêm os pontos</h2><p class="mudo">${regra}</p></section>`;
+    const barra = (x, n) => `<b>${n}</b><span class="trilha"><i class="${x}" style="width:${Math.round((n / maior) * 100)}%"></i></span>`;
+    const par = (campo, rotulo, vale) => `<div class="par" role="img" aria-label="${rotulo}: ${nomes.p1} ${o.p1[campo]}, ${nomes.p2} ${o.p2[campo]}">${barra('p1', o.p1[campo])}<p>${rotulo}<small>${vale}</small></p>${barra('p2', o.p2[campo])}</div>`;
+    return `<section class="bloco"><h2>De onde vieram os pontos</h2>
+      <div class="origem">${par('treino', 'Treino', '3 por dia')}${par('agua', 'Água', '1 por dia')}${par('sono', 'Sono', '1 por noite')}</div></section>`;
   }
 
   function placar(ctx) {
@@ -210,31 +248,38 @@
     const c = R.config(estado);
     const p = R.placar(estado, ctx.hoje);
     const s = R.semanas(estado, ctx.hoje);
-    const seg = R.segundaDe(ctx.hoje);
     const lados = ['p1', 'p2'];
     const nomes = { p1: esc(nomeDe(estado, 'p1')), p2: esc(nomeDe(estado, 'p2')) };
     const dados = Object.fromEntries(lados.map((x) => [x, { seq: R.sequencia(estado, x, ctx.hoje), dias: R.diasDeTreino(estado, x, ctx.hoje), ...R.medias(estado, x, ctx.hoje) }]));
     const linha = (rotulo, campo, formato) => {
       const v = lados.map((x) => dados[x][campo]);
+      if (v[0] === null && v[1] === null) return '';
       const iguais = v[0] === v[1] || (v[0] !== null && v[1] !== null && formato(v[0]) === formato(v[1]));
       const maior = iguais ? -1 : v[0] === null ? 1 : v[1] === null ? 0 : v[0] > v[1] ? 0 : 1;
-      return `<tr><th scope="row">${rotulo}</th>${v.map((n, i) => `<td>${i === maior ? '<b>' : ''}${n === null ? '–' : formato(n)}${i === maior ? '</b>' : ''}</td>`).join('')}</tr>`;
+      return `<tr><th scope="row">${rotulo}</th>${v.map((n, i) => (n === null ? '<td class="mudo">sem registro</td>' : `<td>${i === maior ? '<b>' : ''}${formato(n)}${i === maior ? '</b>' : ''}</td>`)).join('')}</tr>`;
     };
+    const medias = [linha('Água, média da meta', 'agua', (n) => `${n}%`), linha('Sono, média', 'sono', horas), linha('Nota do sono, de 5', 'nota', decimal)].join('');
     const emJogo = R.diaVale(estado, ctx.hoje);
-    return `<header class="topo"><div class="linha"><h1>Placar</h1><p>${ctx.hoje >= c.viagem ? 'Resultado final' : `Desde ${diaMes(c.inicio)}`}</p></div>
-        <div class="dupla">${lados.map((x) => `<div><p class="quem">${vela(x)}${nomes[x]}${p.lider === x ? `<span class="pilula">${p.criterio === 'dias' ? 'mais treinos' : `${p.diferenca} à frente`}</span>` : ''}</p><p class="total">${p[x]}</p></div>`).join('')}</div></header>${onda}
-      <div class="conteudo">
-      ${emJogo ? `<section class="bloco linha"><h2 class="menor">Esta semana</h2><p class="semana">${lados.map((x) => `<span>${nomes[x]} <b>${R.pontosDaSemana(estado, x, seg, ctx.hoje)}</b></span>`).join('')}</p></section>` : ''}
-      <section class="bloco"><h2 class="menor">Semanas vencidas</h2>
-        ${s.p1 + s.p2 + s.empates ? `<div class="vencidas">${lados.map((x) => `<p>${vela(x, 24).repeat(s[x])}<span>${nomes[x]} ${s[x]}</span></p>`).join('')}${s.empates ? `<p>${velas(24, true, true).repeat(s.empates)}<span>${plural(s.empates, 'empate', 'empates')}</span></p>` : ''}</div>` : '<p class="mudo">A primeira semana se decide no domingo à noite.</p>'}</section>
-      ${calendario(ctx)}
-      <table><thead><tr><td></td><th scope="col">${nomes.p1}</th><th scope="col">${nomes.p2}</th></tr></thead><tbody>
+    const antesDoInicio = ctx.hoje < c.inicio;
+    const acabou = ctx.hoje >= c.viagem;
+    const soma = p.p1 + p.p2;
+    const vencidas = s.p1 + s.p2 + s.empates
+      ? `<p class="vencidas">${emJogo ? '<span>Semanas vencidas</span>' : ''}<b>${[`${nomes.p1} ${s.p1}`, `${nomes.p2} ${s.p2}`, s.empates ? plural(s.empates, 'empate', 'empates') : ''].filter(Boolean).join(' · ')}</b></p>`
+      : `<p class="mudo">${acabou ? 'Nenhuma semana chegou a fechar.' : 'A primeira semana se decide no domingo à noite.'}</p>`;
+    return `<header class="topo"><div class="linha"><h1>Placar</h1><p>${acabou ? 'Resultado final' : antesDoInicio ? `Começa em ${diaMes(c.inicio)}` : `Desde ${diaMes(c.inicio)}`}</p></div>
+        <div class="duelo">${lados.map((x) => `<div><p class="quem">${vela(x)}<span>${nomes[x]}</span></p><p class="total">${p[x]}</p></div>`).join('')}</div>
+        <div class="cabo ${soma ? '' : 'zerado'}" aria-hidden="true"><i class="p1" style="flex-grow:${soma ? p.p1 : 1}"></i><i class="p2" style="flex-grow:${soma ? p.p2 : 1}"></i></div>
+        <p class="veredito">${!soma && !acabou ? 'Quem marca o primeiro ponto?' : frasePlacar(estado, p, acabou)}</p></header>${onda}
+      <div class="conteudo placar">
+      <section class="bloco">${emJogo ? semanaAtual(ctx, nomes) : '<h2>Semanas vencidas</h2>'}${vencidas}</section>
+      ${origemDosPontos(estado, ctx.hoje, nomes)}
+      ${calendario(ctx, nomes)}
+      <section class="bloco"><h2>Ritmo</h2>
+      <table class="ritmo"><thead><tr><td></td><th scope="col">${nomes.p1}</th><th scope="col">${nomes.p2}</th></tr></thead><tbody>
         ${linha('Sequência de treino', 'seq', (n) => plural(n, 'dia', 'dias'))}
         ${linha('Dias de treino', 'dias', String)}
-        ${linha('Água, média da meta', 'agua', (n) => `${n}%`)}
-        ${linha('Sono, média', 'sono', horas)}
-        ${linha('Nota do sono, de 5', 'nota', decimal)}</tbody></table>
-      <p class="mudo regra">Treino com foto vale 3, meta de água vale 1 e 7 horas de sono valem 1. As médias usam os dias preenchidos.</p></div>`;
+        ${medias}</tbody></table>
+      ${medias ? '<p class="mudo">As médias usam só os dias preenchidos.</p>' : ''}</section></div>`;
   }
 
   /* ---------- corpo ---------- */

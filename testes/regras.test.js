@@ -111,6 +111,31 @@ test('semana só é decidida depois do domingo', () => {
   assert.deepEqual(R.semanas(e, '2027-01-25'), { p1: 1, p2: 1, empates: 1 });
 });
 
+test('vencedor de cada semana: vazio enquanto não fecha ou fora do jogo', () => {
+  const e = jogo();
+  treino(e, 'p2', '2027-01-05');
+  assert.equal(R.vencedorDaSemana(e, '2027-01-04', '2027-01-10'), '');
+  assert.equal(R.vencedorDaSemana(e, '2027-01-04', '2027-01-11'), 'p2');
+  assert.equal(R.vencedorDaSemana(e, '2027-01-11', '2027-01-18'), 'empate');
+  assert.equal(R.vencedorDaSemana(e, '2026-12-21', '2027-01-18'), '');
+  assert.equal(R.vencedorDaSemana(e, '2027-07-12', '2027-09-01'), '');
+});
+
+test('origem dos pontos soma o total', () => {
+  const e = jogo();
+  peso(e, 'p1', '2027-01-04', 80);
+  treino(e, 'p1', '2027-01-05');
+  treino(e, 'p1', '2027-01-06');
+  agua(e, 'p1', '2027-01-06', 2800);
+  agua(e, 'p1', '2027-01-07', 1000);
+  sono(e, 'p1', '2027-01-07', 430);
+  sono(e, 'p1', '2027-01-03', 480);
+  const o = R.origem(e, 'p1', '2027-01-20');
+  assert.deepEqual(o, { treino: 6, agua: 1, sono: 1 });
+  assert.equal(o.treino + o.agua + o.sono, R.total(e, 'p1', '2027-01-20'));
+  assert.deepEqual(R.origem(e, 'p2', '2027-01-20'), { treino: 0, agua: 0, sono: 0 });
+});
+
 test('semana cortada pela viagem conta, e as seguintes não', () => {
   const e = jogo('2027-01-04', '2027-01-13');
   treino(e, 'p1', '2027-01-12');
