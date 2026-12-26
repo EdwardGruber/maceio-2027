@@ -1,0 +1,10 @@
+# segredo do gerador (URL e chave) e fotos: nunca vão para o repositório público
+gerador/local.json
+*.jpg
+*.jpeg
+*.heic
+backup-*.json
+# desta máquina
+.claude/
+.superpowers/
+node_modules/

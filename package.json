@@ -1,0 +1,8 @@
+{
+  "name": "maceio-2027",
+  "private": true,
+  "scripts": {
+    "test": "node --test testes/",
+    "servidor": "node testes/servidor.js"
+  }
+}
