@@ -73,7 +73,7 @@ Funciona em iPhone e Android.
 ```
 
 - **Hoje:** contagem até a viagem, placar e os três registros do dia. O dia anterior também aceita registro.
-- **Feed:** fotos de treino dos dois, da mais nova para a mais antiga, com atividade, duração, legenda, hora do envio e reação por emoji.
+- **Feed:** fotos de treino dos dois, da mais nova para a mais antiga, com atividade, duração, legenda, hora do envio e curtida (um coração, como no visual escolhido).
 - **Placar:** total, semana atual, semanas vencidas por cada um, sequência de dias com treino, calendário de presença dos dois e médias de água, horas e nota do sono.
 - **Corpo:** para cada pessoa, antes, meta e depois, com comparação arrastando uma sobre a outra.
 - **Peso e altura** aparecem só para o dono. Do outro, a tela mostra a água em porcentagem da meta, porque os litros revelariam o peso.

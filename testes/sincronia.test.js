@@ -140,3 +140,31 @@ test('só aceita endereço do Apps Script, ou o do teste local', () => {
   assert.equal(S.urlValida('http://localhost:8792/exec'), false);
   assert.equal(S.urlValida('http://localhost:8792/exec', true), true);
 });
+
+test('código de conexão com texto depois, como numa mensagem encaminhada', () => {
+  const url = 'https://script.google.com/macros/s/AKfy_-1/exec';
+  const c = S.codigo(url, 'chave123');
+  ['\nCola isso no app', ' beijo', '\n\nAté mais 123'].forEach((fim) => assert.deepEqual(S.lerCodigo('Olha: ' + c + fim), { url, chave: 'chave123' }, fim));
+  assert.deepEqual(S.lerCodigo(c.slice(0, 30) + '\n' + c.slice(30) + '\nbeijo'), { url, chave: 'chave123' });
+});
+
+test('backup feito antes de trocar de lado volta para a pessoa certa', () => {
+  const pessoas = (p1, p2) => ({ p1: reg('p1', 1, { nome: p1 }), p2: reg('p2', 1, { nome: p2 }) });
+  const backup = { pessoas: pessoas('Bia', 'Téo'), agua: { 'p1|2027-01-05': reg('p1|2027-01-05', 5, { pessoa: 'p1', dia: '2027-01-05', ml: 700 }) } };
+  const atual = R.estadoNovo();
+  atual.pessoas = pessoas('Téo', 'Bia');
+  const pendentes = {};
+  assert.equal(S.restaurarBackup(atual, backup, pendentes), 1);
+  assert.equal(atual.agua['p1|2027-01-05'], undefined, 'nada de ponto para quem não fez');
+  assert.equal(atual.agua['p2|2027-01-05'].pessoa, 'p2');
+  assert.deepEqual(pendentes, { 'agua|p2|2027-01-05': 1 });
+});
+
+test('backup vale se um dos nomes ainda bate, e é recusado se nenhum bate', () => {
+  const pessoas = (p1, p2) => ({ p1: reg('p1', 1, { nome: p1 }), p2: reg('p2', 1, { nome: p2 }) });
+  const agua = { 'p1|2027-01-05': reg('p1|2027-01-05', 5, { pessoa: 'p1', ml: 700 }) };
+  const com = (p1, p2) => { const e = R.estadoNovo(); e.pessoas = pessoas(p1, p2); return [S.restaurarBackup(e, { pessoas: pessoas('Téo', 'Bia'), agua }, {}), Object.keys(e.agua)]; };
+  assert.deepEqual(com('Teo', 'Bia'), [1, ['p1|2027-01-05']]);
+  assert.deepEqual(com('Bia', 'Teo'), [1, ['p2|2027-01-05']]);
+  assert.deepEqual(com('Ana', 'Rui'), [null, []]);
+});

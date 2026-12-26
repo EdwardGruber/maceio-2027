@@ -97,12 +97,26 @@
     return { estado: junto, pendentes };
   }
 
-  /* O backup só devolve o que não existe mais aqui: não reescreve registro nem desfaz exclusão. */
+  /* p1 e p2 podem ter trocado de lado desde o backup: quem diz é o nome. `null`: nenhum nome bate. */
+  function ladoDoBackup(estado, backup) {
+    const nome = (e, p) => { const r = ((e && e.pessoas) || {})[p]; return r && r.nome; };
+    if (!nome(backup, 'p1') || !nome(estado, 'p1')) return 'igual';
+    if (nome(backup, 'p1') === nome(estado, 'p1') || nome(backup, 'p2') === nome(estado, 'p2')) return 'igual';
+    if (nome(backup, 'p1') === nome(estado, 'p2') || nome(backup, 'p2') === nome(estado, 'p1')) return 'trocado';
+    return null;
+  }
+
+  /* O backup só devolve o que não existe mais aqui: não reescreve registro nem desfaz exclusão.
+     Devolve quantos voltaram, ou `null` se o backup é de outras pessoas. */
   function restaurarBackup(estado, backup, pendentes) {
+    const lado = ladoDoBackup(estado, backup);
+    if (!lado) return null;
     let n = 0;
     Object.keys(estado).forEach((colecao) => {
-      Object.values((backup && backup[colecao]) || {}).forEach((r) => {
-        if (!r || !r.id || !r.atualizadoEm || estado[colecao][r.id]) return;
+      Object.values((backup && backup[colecao]) || {}).forEach((lido) => {
+        if (!lido || !lido.id || !lido.atualizadoEm) return;
+        const r = lado === 'trocado' ? trocarLado(lido) : lido;
+        if (estado[colecao][r.id]) return;
         estado[colecao][r.id] = r;
         pendentes[colecao + '|' + r.id] = 1;
         n += 1;
@@ -117,12 +131,15 @@
   function lerCodigo(texto) {
     const m = String(texto || '').match(/maceio:([A-Za-z0-9_\-\s]+)/);
     if (!m) return null;
-    try {
-      const { u, c } = JSON.parse(atob(m[1].replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')));
-      return typeof u === 'string' && typeof c === 'string' && u && c ? { url: u, chave: c } : null;
-    } catch (e) {
-      return null;
+    // A mensagem pode ter quebrado o código em linhas e pode ter texto depois dele: tenta do maior trecho ao menor.
+    const trechos = m[1].trim().split(/\s+/);
+    for (let n = trechos.length; n > 0; n -= 1) {
+      try {
+        const { u, c } = JSON.parse(atob(trechos.slice(0, n).join('').replace(/-/g, '+').replace(/_/g, '/')));
+        if (typeof u === 'string' && typeof c === 'string' && u && c) return { url: u, chave: c };
+      } catch (e) { /* tenta com um trecho a menos */ }
     }
+    return null;
   }
   const urlValida = (url, local = false) => /^https:\/\/script\.google\.com\/(a\/macros\/[^/?#]+|macros)\/s\/[\w-]+\/exec$/.test(url)
     || (local && /^http:\/\/(localhost|127\.0\.0\.1):\d+\/exec$/.test(url));

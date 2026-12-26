@@ -129,8 +129,15 @@
     folha.innerHTML = '';
     if (ui.redesenhar) desenhar();
   });
-  // Tocar fora fecha, menos quando já há foto escolhida: um esbarrão perderia a foto.
-  folha.addEventListener('click', (e) => { if (e.target === folha && !(form && form.foto)) fecharFolha(); });
+  // Foto tirada pelo app não vai para a galeria: com ela na folha, só o X fecha, nunca um esbarrão, Esc ou Voltar.
+  const temFoto = () => !!(folha.open && form && form.foto);
+  folha.addEventListener('cancel', (e) => { if (temFoto()) e.preventDefault(); });
+  folha.addEventListener('click', (e) => {
+    if (e.target !== folha || temFoto()) return;
+    // A margem interna da folha também responde como "folha": só fecha o toque realmente fora dela.
+    const r = folha.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fecharFolha();
+  });
 
   function abrirForm(tipo, extras = {}) {
     const dia = extras.dia || ui.dia || hoje();
@@ -373,7 +380,7 @@
       salvar();
       desenhar();
     }),
-    backup: () => entregar(`backup-maceio-${hoje()}.json`, JSON.stringify({ app: ID_BACKUP, geradoEm: new Date().toISOString(), estado: banco.estado })),
+    backup: () => entregar(`backup-maceio-${hoje()}.json`, JSON.stringify({ app: ID_BACKUP, geradoEm: new Date().toISOString(), estado: semMedidasDaOutra() })),
     restaurar: () => { const c = $('#arquivo-backup'); c.value = ''; c.click(); },
   };
 
@@ -403,6 +410,16 @@
     }
   }
 
+  /* Peso e altura são só do dono: o arquivo deste aparelho não leva os da outra pessoa. */
+  function semMedidasDaOutra() {
+    const outra = R.outra(banco.eu);
+    const e = JSON.parse(JSON.stringify(banco.estado));
+    if (e.pessoas[outra]) delete e.pessoas[outra].altura;
+    Object.values(e.pesos).forEach((r) => { if (r.pessoa === outra) delete e.pesos[r.id]; });
+    Object.values(e.pedidos).forEach((r) => { if (r.pessoa === outra) delete e.pedidos[r.id]; });
+    return e;
+  }
+
   async function entregar(nome, texto) {
     const blob = new Blob([texto], { type: 'application/json' });
     // No iPhone, o app instalado não baixa arquivo direto: usa o menu de compartilhar.
@@ -424,12 +441,15 @@
     try { b = JSON.parse(await arquivo.text()); } catch (erro) { /* cai na mensagem abaixo */ }
     if (!b || b.app !== ID_BACKUP || !b.estado) { avisar('Esse arquivo não é um backup deste app.'); return; }
     const n = Sincronia.restaurarBackup(banco.estado, b.estado, banco.pendentes);
+    if (n === null) { avisar('Os nomes desse backup não batem com os desta competição.'); return; }
     concluir();
     avisar(n ? `${n} ${n === 1 ? 'registro devolvido' : 'registros devolvidos'}.` : 'Nada faltava: tudo do backup já está aqui.');
   });
 
   /* ---------- envio dos formulários ---------- */
   const numeroDe = (texto) => { const n = Number(String(texto).trim().replace(',', '.')); return String(texto).trim() && Number.isFinite(n) ? n : null; };
+  // Inteiro de verdade: "1.500" é mil e quinhentos, e "2,5" (litros?) é recusado em vez de virar 3 ml.
+  const inteiroDe = (texto) => { const t = String(texto).trim(); return /^(\d+|\d{1,3}(\.\d{3})+)$/.test(t) ? Number(t.replace(/\./g, '')) : null; };
   const lerPeso = (t) => { const kg = numeroDe(t); if (kg === null || kg < 30 || kg > 250) throw new Error('Escreva o peso em kg, entre 30 e 250.'); return Math.round(kg * 10) / 10; };
   const lerAltura = (t) => { let a = numeroDe(t); if (a !== null && a < 3) a *= 100; if (a === null || a < 120 || a > 230) throw new Error('Escreva a altura em centímetros, como 170.'); return Math.round(a); };
   const lerNome = (t) => { const n = String(t).trim().slice(0, 20); if (!n) throw new Error('Escreva o nome.'); return n; };
@@ -449,8 +469,8 @@
     objetivo: (d) => { if (!d.objetivo) throw new Error('Escolha um objetivo.'); fecharE(() => minhaPessoa({ objetivo: d.objetivo })); },
     datas: (d) => { const datas = lerDatas(d); fecharE(() => gravar('config', { ...banco.estado.config.jogo, ...datas })); },
     agua: (d) => {
-      const ml = numeroDe(d.ml);
-      if (ml === null || ml < 0 || ml > LIMITE_AGUA) throw new Error('Escreva o total em ml, como 1500.');
+      const ml = inteiroDe(d.ml);
+      if (ml === null || ml > LIMITE_AGUA) throw new Error('Escreva o total em ml, como 1500, até 10000.');
       const dia = diaEditavel(form.dia);
       if (dia) fecharE(() => marcarAgua(dia, ml));
     },
@@ -465,9 +485,9 @@
       const f = form;
       const atividade = d.atividade === 'outra' ? String(d.qual || '').trim() : d.atividade;
       if (!atividade) throw new Error('Escolha a atividade.');
-      const minutos = numeroDe(d.minutos);
+      const minutos = inteiroDe(d.minutos);
       if (minutos === null || minutos < 1 || minutos > 600) throw new Error('Escreva a duração em minutos, como 45.');
-      const campos = { atividade, minutos: Math.round(minutos), legenda: String(d.legenda || '').trim().slice(0, 140) };
+      const campos = { atividade, minutos, legenda: String(d.legenda || '').trim().slice(0, 140) };
       const dia = diaEditavel(f.dia);
       if (!dia || f.salvando) return;
       f.salvando = true;
@@ -664,7 +684,15 @@
   }, 30000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { conferirDia(); agendarSinc(0); } });
   addEventListener('online', () => agendarSinc(0));
-  addEventListener('popstate', () => { fecharFolha(); if (temJogo()) irPara(vistaDoEndereco(), false); });
+  addEventListener('popstate', () => {
+    // Com a folha aberta, Voltar fecha a folha e fica na mesma tela.
+    if (folha.open) {
+      history.pushState(null, '', '#' + ui.vista);
+      if (!temFoto()) fecharFolha();
+      return;
+    }
+    if (temJogo()) irPara(vistaDoEndereco(), false);
+  });
   // Outra aba do app gravou: segue com o que ela deixou, para uma não apagar o trabalho da outra.
   addEventListener('storage', (e) => { if (e.key === CHAVE) { banco = carregar(); Fotos.usar(banco.sinc); desenharSePossivel(); } });
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedidoInstalar = e; });

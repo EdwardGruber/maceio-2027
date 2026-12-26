@@ -3,6 +3,9 @@ gerador/local.json
 *.jpg
 *.jpeg
 *.heic
+*.png
+*.webp
+!icones/*.png
 backup-*.json
 # desta máquina
 .claude/
