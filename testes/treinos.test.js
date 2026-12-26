@@ -148,3 +148,48 @@ test('aparelho com o app antigo busca tudo de novo quando surgem coleções nova
   assert.equal(S.atualizarBanco(b, R.COLECOES).sinc.desde, 70, 'sem coleção nova, segue de onde parou');
   assert.equal(S.atualizarBanco({ estado: {}, pendentes: {}, sinc: null, eu: null }, R.COLECOES).sinc, null);
 });
+
+/* ---------- check por exercício ---------- */
+const SEG = '2027-01-18'; // segunda da semana 3
+test('itens para marcar: um por linha do plano, e a corrida é um só', () => {
+  assert.deepEqual(T.itensParaMarcar(plano(), 3, 0).map((x) => [x.chave, x.ex]), [['0.0', 'um'], ['0.1', 'dois'], ['1.0', 'tres']]);
+  assert.deepEqual(T.itensParaMarcar(plano(), 3, 2), [{ chave: 'corrida' }]);
+  assert.equal(T.itensParaMarcar(plano(), 1, 1)[0].ex, 'elastico', 'mostra a troca da semana');
+});
+
+test('marcar e desmarcar não mexe no objeto antigo e guarda quando começou', () => {
+  const a = T.alternarMarca(undefined, '2027-01-20', 0, '0.0', 1000);
+  assert.deepEqual(a, { semana: SEG, dias: { 0: { inicio: 1000, feitos: ['0.0'] } } });
+  const b = T.alternarMarca(a, '2027-01-21', 0, '1.0', 5000);
+  assert.deepEqual(b.dias[0], { inicio: 1000, feitos: ['0.0', '1.0'] });
+  assert.deepEqual(a.dias[0].feitos, ['0.0']);
+  assert.deepEqual(T.alternarMarca(b, '2027-01-21', 0, '0.0', 6000).dias[0].feitos, ['1.0']);
+  assert.deepEqual(T.marcasDoDia(b, '2027-01-24', 0).feitos, ['0.0', '1.0']);
+  assert.deepEqual(T.marcasDoDia(b, '2027-01-24', 1), { inicio: 0, feitos: [] });
+});
+
+test('semana nova começa sem marca nenhuma', () => {
+  const a = T.alternarMarca(undefined, '2027-01-20', 0, '0.0', 1000);
+  assert.deepEqual(T.marcasDoDia(a, '2027-01-25', 0), { inicio: 0, feitos: [] });
+  assert.deepEqual(T.alternarMarca(a, '2027-01-25', 1, '0.0', 9000), { semana: '2027-01-25', dias: { 1: { inicio: 9000, feitos: ['0.0'] } } });
+  assert.deepEqual(T.marcasDoDia(null, '2027-01-25', 0), { inicio: 0, feitos: [] });
+});
+
+test('andamento conta só o que ainda existe no plano', () => {
+  let m;
+  ['0.0', '1.0', '7.3', 'corrida'].forEach((c) => { m = T.alternarMarca(m, '2027-01-20', 0, c, 1); });
+  assert.deepEqual(T.andamento(plano(), 3, 0, m, '2027-01-20'), { feitos: 2, total: 3 });
+  assert.deepEqual(T.andamento(plano(), 3, 0, m, '2027-01-27'), { feitos: 0, total: 3 });
+  assert.deepEqual(T.andamento(plano(), 3, 2, T.alternarMarca(m, '2027-01-20', 2, 'corrida', 1), '2027-01-20'), { feitos: 1, total: 1 });
+});
+
+test('minutos de quem marcou: o tempo real se foi um treino, senão a estimativa do plano', () => {
+  // 8 passos de 45 s mais 90+90+90+60 de descanso (o último não tem): 690 s.
+  assert.equal(T.minutosEstimados(plano(), 3, 0), 12);
+  assert.equal(T.minutosEstimados(plano(), 1, 2), Math.round((600 + 10 * 60 + 9 * 120) / 60));
+  const min = 60000;
+  assert.equal(T.minutosDoCheck(0, 50 * min, 12), 12, 'nunca marcou a hora');
+  assert.equal(T.minutosDoCheck(10 * min, 10 * min + 5000, 12), 12, 'marcou tudo de uma vez');
+  assert.equal(T.minutosDoCheck(10 * min, 52 * min, 12), 42);
+  assert.equal(T.minutosDoCheck(10 * min, 3000 * min, 12), 12, 'marcas de dias atrás não viram um treino de horas');
+});

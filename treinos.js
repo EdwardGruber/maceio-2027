@@ -101,6 +101,41 @@
     return vale ? vale.cargas[ex] : null;
   }
 
+  /* ---------- check por exercício ---------- */
+  /* As marcas ficam só no aparelho: { semana: <segunda>, dias: { <indice>: { inicio, feitos: [chaves] } } }.
+     A chave é a posição no plano, porque o mesmo exercício pode aparecer duas vezes no dia. */
+  function itensParaMarcar(plano, semana, indice) {
+    const d = diaDoPlano(plano, semana, indice);
+    if (d.corrida) return [{ chave: 'corrida' }];
+    return d.blocos.flatMap((b, bloco) => b.itens.map((x, i) => ({ chave: `${bloco}.${i}`, bloco, ex: x.ex, reps: x.reps })));
+  }
+  function marcasDoDia(marcas, hoje, indice) {
+    const d = marcas && marcas.semana === R.segundaDe(hoje) && marcas.dias ? marcas.dias[indice] : null;
+    return d ? { inicio: d.inicio || 0, feitos: [...(d.feitos || [])] } : { inicio: 0, feitos: [] };
+  }
+  function alternarMarca(marcas, hoje, indice, chave, agora) {
+    const semana = R.segundaDe(hoje);
+    const dias = marcas && marcas.semana === semana ? { ...marcas.dias } : {};
+    const d = marcasDoDia(marcas, hoje, indice);
+    dias[indice] = { inicio: d.inicio || agora, feitos: d.feitos.includes(chave) ? d.feitos.filter((c) => c !== chave) : [...d.feitos, chave] };
+    return { semana, dias };
+  }
+  function andamento(plano, semana, indice, marcas, hoje) {
+    const itens = itensParaMarcar(plano, semana, indice);
+    const feitos = marcasDoDia(marcas, hoje, indice).feitos;
+    return { feitos: itens.filter((x) => feitos.includes(x.chave)).length, total: itens.length };
+  }
+  function minutosEstimados(plano, semana, indice) {
+    const d = diaDoPlano(plano, semana, indice);
+    const s = d.corrida ? corridaDe(plano, semana, d.corrida).reduce((x, t) => x + t.s, 0) : passos(d).reduce((x, p) => x + 45 + p.descanso, 0);
+    return Math.max(1, Math.round(s / 60));
+  }
+  /* Quem marca tudo de uma vez no fim, ou termina dias depois, fica com a duração do plano. */
+  function minutosDoCheck(inicio, agora, estimados) {
+    const passou = inicio ? Math.round((agora - inicio) / 60000) : 0;
+    return passou >= 10 && passou <= 300 ? passou : estimados;
+  }
+
   /* ---------- conferência de um plano antes de ir para a planilha ---------- */
   function validar(plano, idsConhecidos) {
     const erros = [];
@@ -126,7 +161,7 @@
     return erros;
   }
 
-  const api = { planoDe, semanaDoPlano, tipoDaSemana, faseDe, diaDoPlano, passos, corridaDe, ondeEstou, sessoesDe, feitosNaSemana, sugestao, ultimaCarga, validar };
+  const api = { planoDe, semanaDoPlano, tipoDaSemana, faseDe, diaDoPlano, passos, corridaDe, ondeEstou, sessoesDe, feitosNaSemana, sugestao, ultimaCarga, itensParaMarcar, marcasDoDia, alternarMarca, andamento, minutosEstimados, minutosDoCheck, validar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Treinos = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

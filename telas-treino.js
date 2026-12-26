@@ -20,6 +20,11 @@
   const topo = (titulo, direita = '') => `<header class="topo"><div class="linha"><h1>${titulo}</h1>${direita}</div></header>${onda}`;
   const textoCarga = (tipo, v) => (tipo === 'elastico' ? ELASTICOS[v] || ELASTICOS[0] : `${String(v).replace('.', ',')} kg`);
 
+  /* "3 de 8 feitos, faltam 5", com a barra embaixo. */
+  const falta = (n) => (n <= 0 ? 'tudo feito' : n === 1 ? 'falta 1' : `faltam ${n}`);
+  const conta = (feitos, total, um, varios = `${um}s`) => `${feitos} de ${total} ${total === 1 ? um : varios}`;
+  const andamento = (feitos, total, um, varios) => `<p class="andamento">${conta(feitos, total, um, varios)}, <span>${falta(total - feitos)}</span></p><div class="avanco clara"><i style="width:${total ? Math.round((feitos / total) * 100) : 0}%"></i></div>`;
+
   const semanaDe = (ctx) => P.semanaDoPlano((R.vivo(ctx.estado, 'pessoas', ctx.eu) || {}).inicioTreino, ctx.hoje);
 
   function resumoDoDia(plano, semana, i) {
@@ -62,23 +67,34 @@
   function lista(ctx, plano, semana, sóLer) {
     const feitos = P.feitosNaSemana(ctx.estado, ctx.eu, ctx.hoje);
     const s = sóLer ? null : P.sugestao(ctx.estado, ctx.eu, ctx.hoje);
-    return `<div class="dias-treino">${plano.dias.map((d, i) => {
+    const quantos = plano.dias.filter((d, i) => feitos.has(i)).length;
+    return `${sóLer ? '' : `<section class="semana-feita">${andamento(quantos, plano.dias.length, 'treino feito', 'treinos feitos')}</section>`}<div class="dias-treino">${plano.dias.map((d, i) => {
       const feito = !sóLer && feitos.has(i);
+      const meio = sóLer || feito ? null : P.andamento(plano, semana, i, ctx.marcas, ctx.hoje);
       return `<button type="button" class="dia-treino ${feito ? 'feito' : ''}" ${s && s.indice === i ? 'aria-current="true"' : ''} data-acao="${sóLer ? 'ver-dia' : 'abrir-treino'}" data-indice="${i}">
-        <span><small>${DIAS[d.semana] || ''}${feito ? ', feito' : ''}</small><b>${esc(d.nome)}</b><small>${resumoDoDia(plano, semana, i)}</small></span>${feito ? `<i class="selo">${icone('certo', 14)}</i>` : icone('depois', 20)}</button>`;
+        <span><small>${DIAS[d.semana] || ''}${feito ? ', feito' : ''}</small><b>${esc(d.nome)}</b><small>${resumoDoDia(plano, semana, i)}${meio && meio.feitos ? `, ${conta(meio.feitos, meio.total, 'marcado')}` : ''}</small></span>${feito ? `<i class="selo">${icone('certo', 14)}</i>` : icone('depois', 20)}</button>`;
     }).join('')}</div>`;
   }
 
   const detalhes = (plano) => `<details class="bloco"><summary>Aquecimento e regras do plano</summary><p>${esc(plano.aquecimento)}</p><ul class="dicas">${(plano.regras || []).map((r) => `<li>${esc(r)}</li>`).join('')}</ul></details>
     <details class="bloco"><summary>Como evolui</summary><dl class="fases">${(plano.fases || []).map((f) => `<dt>${f.ate === f.de ? `Semana ${f.de}` : f.ate ? `Semanas ${f.de} a ${f.ate}` : `Da semana ${f.de} em diante`}</dt><dd>${esc(f.texto)}</dd>`).join('')}</dl></details>`;
 
-  /* O que tem num dia, sem começar: vai para a folha. */
-  function dentroDoDia(plano, semana, i) {
+  /* O que tem num dia, sem começar: vai para a folha. Com `marcar` ({ feitos, pronto }), cada exercício ganha um check. */
+  function dentroDoDia(plano, semana, i, marcar) {
     const d = P.diaDoPlano(plano, Math.max(1, semana), i);
+    const itens = marcar ? P.itensParaMarcar(plano, Math.max(1, semana), i) : [];
+    const feitos = itens.filter((x) => marcar.pronto || marcar.feitos.includes(x.chave)).length;
+    const cabeca = !marcar ? '' : marcar.pronto ? `<p class="faixa">${icone('certo', 14)} Treino feito nesta semana</p>` : andamento(feitos, itens.length, 'feito');
+    const check = (chave, nome) => {
+      if (!marcar) return '';
+      if (marcar.pronto) return `<i class="marca feita">${icone('certo', 18)}</i>`;
+      const sim = marcar.feitos.includes(chave);
+      return `<button type="button" class="marca" data-acao="marcar" data-indice="${i}" data-chave="${chave}" aria-pressed="${sim}" aria-label="${esc(nome)}: ${sim ? 'feito, tocar para desmarcar' : 'marcar como feito'}">${icone('certo', 18)}</button>`;
+    };
     if (d.corrida) {
-      return `<p>Ande 5 minutos antes e 5 depois.</p><ul class="dicas">${juntar(P.corridaDe(plano, Math.max(1, semana), d.corrida)).map((x) => `<li>${x}</li>`).join('')}</ul>`;
+      return `${cabeca}${marcar ? `<div class="ex-marcavel">${check('corrida', 'Corrida')}<p class="ex-linha"><b>Corrida completa</b></p></div>` : ''}<p>Ande 5 minutos antes e 5 depois.</p><ul class="dicas">${juntar(P.corridaDe(plano, Math.max(1, semana), d.corrida)).map((x) => `<li>${x}</li>`).join('')}</ul>`;
     }
-    return d.blocos.map((b) => `<div class="resumo-bloco"><p class="mudo">${b.itens.length > 1 ? 'Bi-set, ' : ''}${b.series} ${b.series === 1 ? 'série' : 'séries'}, descanso ${relogio(b.descanso)}</p>${b.itens.map((x) => `<button type="button" class="ex-linha" data-acao="ver-exercicio" data-ex="${esc(x.ex)}"><b>${esc(exercicio(x.ex).nome)}</b><span>${esc(vezes(x.reps))}</span></button>`).join('')}</div>`).join('');
+    return cabeca + d.blocos.map((b, n) => `<div class="resumo-bloco"><p class="mudo">${b.itens.length > 1 ? 'Bi-set, ' : ''}${b.series} ${b.series === 1 ? 'série' : 'séries'}, descanso ${relogio(b.descanso)}</p>${b.itens.map((x, k) => `<div class="ex-marcavel">${check(`${n}.${k}`, exercicio(x.ex).nome)}<button type="button" class="ex-linha" data-acao="ver-exercicio" data-ex="${esc(x.ex)}"><b>${esc(exercicio(x.ex).nome)}</b><span>${esc(vezes(x.reps))}</span></button></div>`).join('')}</div>`).join('');
   }
   function juntar(trechos) {
     const meio = trechos.filter((x) => !x.aquece);

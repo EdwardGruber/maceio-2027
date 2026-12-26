@@ -86,3 +86,41 @@ test('carga mostra a da última vez e a do elástico por nome', () => {
   assert.equal(T.cargaAtual(c, s, 'remada-elastico'), 1);
   assert.equal(T.cargaAtual(c, s, 'barra-elastico'), 3);
 });
+
+/* ---------- check por exercício ---------- */
+const marcar = (feitos, pronto = false) => ({ feitos, pronto });
+test('a folha do dia mostra um check por exercício e quanto falta', () => {
+  const html = limpo(T.dentroDoDia(plano(), 3, 0, marcar(['0.1'])), 'dia com check');
+  assert.equal((html.match(/data-acao="marcar"/g) || []).length, 2);
+  assert.match(html, /1 de 2 feitos/);
+  assert.match(html, /falta 1/);
+  assert.match(html, /data-chave="0.1" aria-pressed="true"/);
+  assert.match(html, /data-chave="0.0" aria-pressed="false"/);
+  assert.match(html, /data-acao="ver-exercicio"/, 'o nome continua abrindo o exercício');
+  assert.match(html, /width:50%/);
+});
+
+test('sem marcar, a folha continua só de leitura', () => {
+  assert.doesNotMatch(T.dentroDoDia(plano(), 3, 0), /data-acao="marcar"|feitos/);
+});
+
+test('corrida tem um check só, e dia já feito aparece todo marcado sem poder desmarcar', () => {
+  const c = limpo(T.dentroDoDia(plano(), 3, 2, marcar([])), 'corrida com check');
+  assert.equal((c.match(/data-acao="marcar"/g) || []).length, 1);
+  assert.match(c, /0 de 1 feito,/);
+  const feito = limpo(T.dentroDoDia(plano(), 3, 0, marcar([], true)), 'dia feito');
+  assert.doesNotMatch(feito, /data-acao="marcar"/);
+  assert.match(feito, /Treino feito nesta semana/);
+  assert.equal((feito.match(/class="marca feita"/g) || []).length, 2);
+});
+
+test('a semana conta os treinos feitos e mostra o dia pela metade', () => {
+  const e = estado();
+  e.sessoes['p1|2027-01-18|0'] = { id: 'p1|2027-01-18|0', pessoa: 'p1', dia: '2027-01-18', indice: 0, cargas: {}, criadoEm: 1, atualizadoEm: 1 };
+  const html = limpo(T.treino(ctx({ estado: e, marcas: { semana: '2027-01-18', dias: { 1: { inicio: 1, feitos: ['0.0'] } } } })), 'semana com marcas');
+  assert.match(html, /1 de 3 treinos feitos/);
+  assert.match(html, /faltam 2/);
+  assert.match(html, /1 de 1 marcado/);
+  assert.match(limpo(T.treino(ctx()), 'semana sem marcas'), /0 de 3 treinos feitos/);
+  assert.doesNotMatch(T.treino(ctx({ estado: estado(true, '') })), /treinos feitos/, 'plano que não começou não conta');
+});

@@ -1,5 +1,5 @@
 /* Maceió 2027: controla o plano de treino: sessão guiada, descanso, cargas, corrida e a animação do boneco.
-   A sessão em andamento fica só neste aparelho (banco.sessao); ao terminar, vira um registro em `sessoes`. */
+   A sessão em andamento e os checks da semana ficam só neste aparelho (banco.sessao e banco.marcas); ao terminar, vira um registro em `sessoes`. */
 (function (raiz) {
   'use strict';
   const R = Regras;
@@ -137,6 +137,8 @@
         });
         fimDoTreino = { nome: p.dias[s.indice].nome, atividade: p.dias[s.indice].corrida ? 'Corrida' : p.atividade, minutos, series: campos.series || 0 };
         h.banco().sessao = null;
+        const m = h.banco().marcas;
+        if (m && m.dias) delete m.dias[s.indice]; // o treino já está guardado: as marcas dele não servem mais
         segurando = 0;
         trechoAvisado = -1;
         manterTela(false);
@@ -167,7 +169,8 @@
       function mostrarDia(indice, podeComecar) {
         const p = plano();
         const semana = Math.max(1, semanaAgora());
-        h.abrirFolha(Telas.folha(p.dias[indice].nome, `${T.dentroDoDia(p, semana, indice)}${podeComecar ? `<button type="button" class="btn cheio grande" data-acao="comecar-treino" data-indice="${indice}">Começar este treino</button>` : ''}`));
+        const marcar = podeComecar ? { feitos: P.marcasDoDia(h.banco().marcas, h.hoje(), indice).feitos, pronto: P.feitosNaSemana(estado(), eu(), h.hoje()).has(indice) } : undefined;
+        h.abrirFolha(Telas.folha(p.dias[indice].nome, `${T.dentroDoDia(p, semana, indice, marcar)}${podeComecar ? `<button type="button" class="btn cheio grande" data-acao="comecar-treino" data-indice="${indice}">Começar este treino</button>` : ''}`));
       }
       function mexerNaSessao(fazer) {
         const s = sessao();
@@ -185,6 +188,29 @@
         }),
         'ver-dia': (el) => mostrarDia(Number(el.dataset.indice), false),
         'abrir-treino': (el) => mostrarDia(Number(el.dataset.indice), true),
+        /* Check de um exercício na folha do dia. O último check guarda o treino, como o fim do modo guiado. */
+        marcar: (el) => {
+          const indice = Number(el.dataset.indice);
+          const semana = Math.max(1, semanaAgora());
+          h.banco().marcas = P.alternarMarca(h.banco().marcas, h.hoje(), indice, el.dataset.chave, Date.now());
+          const a = P.andamento(plano(), semana, indice, h.banco().marcas, h.hoje());
+          if (a.feitos >= a.total) {
+            const inicio = P.marcasDoDia(h.banco().marcas, h.hoje(), indice).inicio;
+            const dia = P.diaDoPlano(plano(), semana, indice);
+            fimDoTreino = null;
+            h.fecharFolha();
+            guardar({ indice, dia: h.hoje(), semana }, { minutos: P.minutosDoCheck(inicio, Date.now(), P.minutosEstimados(plano(), semana, indice)), series: dia.corrida ? 0 : P.passos(dia).length });
+            return;
+          }
+          h.salvar();
+          const folha = $('#folha');
+          const rolagem = folha.scrollTop;
+          mostrarDia(indice, true);
+          folha.scrollTop = rolagem;
+          const botao = $(`[data-acao="marcar"][data-chave="${el.dataset.chave}"]`, folha);
+          if (botao) botao.focus({ preventScroll: true });
+          h.ui.redesenhar = true; // a lista da semana se atualiza quando a folha fechar
+        },
         'comecar-treino': (el) => {
           acordarSom();
           const indice = Number(el.dataset.indice);
@@ -241,7 +267,7 @@
 
       return {
         acoes,
-        contexto: (ctx) => ({ ...ctx, sessao: sessao(), fimDoTreino, lento, cartaoTreino: T.cartao({ ...ctx, sessao: sessao() }) }),
+        contexto: (ctx) => ({ ...ctx, sessao: sessao(), marcas: h.banco().marcas || null, fimDoTreino, lento, cartaoTreino: T.cartao({ ...ctx, sessao: sessao() }) }),
         depoisDeDesenhar: animar,
         /* Valores já preenchidos na folha da foto, quando ela vem do fim de um treino. */
         paraAFoto: () => fimDoTreino && { atividade: fimDoTreino.atividade, minutos: fimDoTreino.minutos },
