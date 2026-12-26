@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const R = Regras;
-  const VERSAO = '1.4';
+  const VERSAO = '1.5';
   const CHAVE = 'maceio2027:v1';
   const ID_BACKUP = 'maceio-2027';
   const LIMITE_AGUA = 10000;
@@ -18,8 +18,7 @@
     try {
       const b = JSON.parse(localStorage.getItem(CHAVE));
       if (b && b.estado) {
-        b.estado = { ...R.estadoNovo(), ...b.estado };
-        return b;
+        return Sincronia.atualizarBanco(b, R.COLECOES);
       }
     } catch (e) { /* indisponível ou corrompido: começa limpo */ }
     return { estado: R.estadoNovo(), pendentes: {}, sinc: null, eu: null };
@@ -57,7 +56,7 @@
   const ultimos = {}; // último transform de cada peça animada
 
   const temJogo = () => !!banco.eu && !!R.config(banco.estado);
-  const contexto = () => ({
+  const contexto = () => treino.contexto({
     estado: banco.estado, eu: banco.eu, hoje: hoje(), agora: Date.now(), ui, conexao: banco.sinc, sinc,
     fila, fotosPendentes: fila.size, foto: Fotos.pronta, instalado: instalado(), ios, podeInstalar: !!pedidoInstalar, versao: VERSAO,
   });
@@ -69,8 +68,9 @@
     ui.redesenhar = false;
     diaDesenhado = hoje();
     app.innerHTML = temJogo() ? Telas[ui.vista](contexto()) : Telas.entrada(contexto());
-    $('#barra').innerHTML = temJogo() ? Telas.barra(ui.vista) : '';
+    $('#barra').innerHTML = temJogo() ? Telas.barra(ui.vista === 'treino' ? 'hoje' : ui.vista) : '';
     animar(app);
+    treino.depoisDeDesenhar();
     Fotos.marcar(app);
     if (foco) { const alvo = $(foco, app); if (alvo) alvo.focus({ preventScroll: true }); }
   }
@@ -142,7 +142,7 @@
   function abrirForm(tipo, extras = {}) {
     const dia = extras.dia || ui.dia || hoje();
     form = { tipo, dia, ...extras };
-    const [titulo, corpo] = Telas.FORMULARIOS[tipo](contexto(), dia, banco.eu ? R.resumoDia(banco.estado, banco.eu, dia) : null, extras.registro, extras.previa, form);
+    const [titulo, corpo] = Telas.FORMULARIOS[tipo](contexto(), dia, banco.eu ? R.resumoDia(banco.estado, banco.eu, dia) : null, extras.registro || extras.prefeito, extras.previa, form);
     abrirFolha(Telas.folha(titulo, corpo, tipo));
   }
 
@@ -160,6 +160,10 @@
     setTimeout(() => item.remove(), desfazer ? 7000 : 4000);
   }
   const erroNoForm = (texto) => { const p = $('.erro', folha.open ? folha : $('#app')); if (p) { p.textContent = texto; p.scrollIntoView({ block: 'nearest' }); } else avisar(texto); };
+
+  const treino = TreinoApp.criar({
+    banco: () => banco, ui, gravar, concluir, salvar, desenhar, confirmar, abrirFolha, fecharFolha, irPara, hoje,
+  });
 
   /* ---------- fotos ---------- */
   const MENSAGEM_FOTO = {
@@ -312,7 +316,7 @@
           $('.previa', folha).src = previa;
           return;
         }
-        abrirForm('treino', { dia, foto, previa, previaNova: true });
+        abrirForm('treino', { dia, foto, previa, previaNova: true, prefeito: treino.paraAFoto() });
       });
     },
     minutos: (el) => { $('[name=minutos]', folha).value = el.dataset.min; },
@@ -427,6 +431,7 @@
     restaurar: () => { const c = $('#arquivo-backup'); c.value = ''; c.click(); },
   };
 
+  Object.assign(ACOES, treino.acoes);
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-acao]');
     if (el && !el.disabled && ACOES[el.dataset.acao]) ACOES[el.dataset.acao](el);
@@ -458,6 +463,7 @@
     const outra = R.outra(banco.eu);
     const e = JSON.parse(JSON.stringify(banco.estado));
     if (e.pessoas[outra]) delete e.pessoas[outra].altura;
+    delete e.planos[outra];
     Object.values(e.pesos).forEach((r) => { if (r.pessoa === outra) delete e.pesos[r.id]; });
     Object.values(e.pedidos).forEach((r) => { if (r.pessoa === outra) delete e.pedidos[r.id]; });
     return e;
@@ -547,6 +553,7 @@
       }
       const primeiro = !R.resumoDia(banco.estado, banco.eu, dia).treinou;
       fecharE(() => gravar('treinos', { id: `${banco.eu}|${dia}|${foto.slice(-10)}`, pessoa: banco.eu, dia, criadoEm: Date.now(), foto, ...campos }));
+      if (f.prefeito) { treino.fotoPostada(); irPara('hoje'); }
       avisar(primeiro ? 'Treino postado, 3 pontos.' : 'Treino postado. O dia já valia os 3 pontos.');
     },
     antes: (d, origem) => {
@@ -737,7 +744,7 @@
     conferirDia();
     if (Date.now() - ((banco.sinc && banco.sinc.ultima) || 0) > 45000) agendarSinc(0);
   }, 30000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { conferirDia(); agendarSinc(0); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { conferirDia(); treino.aoVoltar(); agendarSinc(0); } });
   addEventListener('online', () => agendarSinc(0));
   addEventListener('popstate', () => {
     // Com a folha aberta, Voltar fecha a folha e fica na mesma tela.
@@ -752,7 +759,7 @@
   addEventListener('storage', (e) => { if (e.key === CHAVE) { banco = carregar(); Fotos.usar(banco.sinc); desenharSePossivel(); } });
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedidoInstalar = e; });
 
-  const vistaDoEndereco = () => { const v = location.hash.slice(1); return ['hoje', 'feed', 'placar', 'corpo', 'ajustes'].includes(v) ? v : 'hoje'; };
+  const vistaDoEndereco = () => { const v = location.hash.slice(1); return ['hoje', 'feed', 'placar', 'corpo', 'ajustes', 'treino'].includes(v) ? v : 'hoje'; };
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search.includes('sw=1'))) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { /* sem isso, só não abre sem internet */ });

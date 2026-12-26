@@ -2,7 +2,7 @@
 (function (raiz) {
   'use strict';
 
-  const COLECOES = ['config', 'pessoas', 'pesos', 'treinos', 'agua', 'sono', 'reacoes', 'corpo', 'pedidos', 'metas', 'escolhas', 'votos'];
+  const COLECOES = ['config', 'pessoas', 'pesos', 'treinos', 'agua', 'sono', 'reacoes', 'corpo', 'pedidos', 'metas', 'escolhas', 'votos', 'planos', 'sessoes'];
   const PONTOS = { treino: 3, agua: 1, sono: 1 };
   const PONTOS_DO_DIA = 5;
   const SONO_MINIMO = 420;

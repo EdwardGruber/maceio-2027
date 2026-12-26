@@ -130,7 +130,7 @@
     blocoAgua.eu = eu;
 
     const corpo = editavel
-      ? `${blocoTreino(ctx, dia, r)}${blocoAgua(r)}${blocoSono(r)}`
+      ? `${dia === ctx.hoje ? ctx.cartaoTreino || '' : ''}${blocoTreino(ctx, dia, r)}${blocoAgua(r)}${blocoSono(r)}`
       : `<section class="bloco vazio"><p>${antesDoInicio ? `A competição começa em ${diaExtenso(c.inicio)}. Enquanto isso, informe seu peso e tire a foto do antes.` : 'A competição terminou. O resultado está no Placar, e o título das fotos, em Corpo.'}</p>
         ${antesDoInicio && !R.pesoEm(estado, eu, ctx.hoje) ? botao('abrir', 'Informar meu peso', 'cheio', 'data-form="peso"') : ''}
         ${botao('ir', antesDoInicio ? 'Ir para Corpo' : 'Ver o Placar', 'suave', `data-vista="${antesDoInicio ? 'corpo' : 'placar'}"`)}</section>`;

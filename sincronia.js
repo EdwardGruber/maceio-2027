@@ -144,7 +144,16 @@
   const urlValida = (url, local = false) => /^https:\/\/script\.google\.com\/(a\/macros\/[^/?#]+|macros)\/s\/[\w-]+\/exec$/.test(url)
     || (local && /^http:\/\/(localhost|127\.0\.0\.1):\d+\/exec$/.test(url));
 
-  const api = { aplicarRemotos, montarMudancas, limparEnviados, chamar, juntarAoConectar, restaurarBackup, codigo, lerCodigo, urlValida };
+  /* O app cresceu e tem coleções que este aparelho não conhecia: o que passou por ele antes foi ignorado,
+     então a próxima sincronização lê a planilha do começo. */
+  function atualizarBanco(banco, colecoes) {
+    const novas = colecoes.filter((c) => !banco.estado[c]);
+    novas.forEach((c) => { banco.estado[c] = {}; });
+    if (novas.length && banco.sinc) banco.sinc.desde = 0;
+    return banco;
+  }
+
+  const api = { atualizarBanco, aplicarRemotos, montarMudancas, limparEnviados, chamar, juntarAoConectar, restaurarBackup, codigo, lerCodigo, urlValida };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Sincronia = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
