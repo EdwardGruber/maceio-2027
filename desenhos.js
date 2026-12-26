@@ -9,7 +9,8 @@
     feed: '<path fill-rule="evenodd" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.5 18l4.5-6 3 3.5 2-2 3.5 4.5z"/>',
     placar: '<path d="M9 3h6v18H9zM2 10h6v11H2zM16 13h6v8h-6z"/>',
     corpo: '<path d="M12 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM6 22v-6a6 6 0 0 1 12 0v6z"/>',
-    ajustes: '<path d="M2 6h20v3H2zM2 15h20v3H2z"/><circle cx="8" cy="7.5" r="3.5"/><circle cx="16" cy="16.5" r="3.5"/>',
+    ajustes: '<path fill-rule="evenodd" d="M12 5.2a6.8 6.8 0 1 0 0 13.6 6.8 6.8 0 0 0 0-13.6zm0 3.9a2.9 2.9 0 1 1 0 5.8 2.9 2.9 0 0 1 0-5.8z"/><path d="M10.2 1h3.6v5h-3.6zM10.2 18h3.6v5h-3.6zM1 10.2h5v3.6H1zM18 10.2h5v3.6h-5z"/><path transform="rotate(45 12 12)" d="M10.2 1h3.6v5h-3.6zM10.2 18h3.6v5h-3.6zM1 10.2h5v3.6H1zM18 10.2h5v3.6h-5z"/>',
+    treino: '<path d="M1 9h3v6H1zM5 6h3v12H5zM8 10.5h8v3H8zM16 6h3v12h-3zM20 9h3v6h-3z"/>',
     camera: '<path fill-rule="evenodd" d="M8 4h8l1.5 3H21a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3.5zm4 5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/>',
     coracao: '<path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7-10 13z"/>',
     certo: '<path d="M4 12.5l3-3 3.5 3.5L17 6l3 3-9.5 9.5z"/>',
@@ -36,16 +37,19 @@
   /* ---------- a regata ----------
      Quem lidera vai na raia de cima e mais perto da praia; os dois avançam com o tempo de competição.
      A distância cresce com a diferença, dentro do que cabe: o número exato está escrito na vela. */
+  const RAIAS = [22, 106]; // de cima (mais longe) e de baixo: a vela de baixo só encosta no casco de cima, nunca no número
   function posicoes({ p1, p2, lider, fracao }) {
     const f = Math.max(0, Math.min(1, fracao || 0));
-    if (!lider) return { p1: [8 + 50 * f, 42], p2: [128 + 50 * f, 42] };
-    const frente = 118 + 62 * f;
-    const atras = frente - Math.max(78, Math.min(118, 74 + Math.abs(p1 - p2) * 0.6));
-    return lider === 'p1' ? { p1: [frente, 18], p2: [atras, 64] } : { p1: [atras, 64], p2: [frente, 18] };
+    const frente = 118 + 80 * f;
+    // Empate é lado a lado: mesma distância da praia, cada um na sua raia.
+    if (!lider) return { p1: [frente, RAIAS[0]], p2: [frente, RAIAS[1]] };
+    // A raiz deixa 1 ponto visível (10) sem que 100 pontos saiam da tela (100).
+    const atras = frente - Math.min(118, 10 * Math.sqrt(Math.abs(p1 - p2)));
+    return lider === 'p1' ? { p1: [frente, RAIAS[0]], p2: [atras, RAIAS[1]] } : { p1: [atras, RAIAS[1]], p2: [frente, RAIAS[0]] };
   }
 
   const nomeNaVela = (nome) => (nome.length > 8 ? nome.slice(0, 7) + '.' : nome);
-  const tamanhoDoNome = (nome) => (nome.length <= 4 ? 12 : nome.length <= 6 ? 10 : 8.5);
+  const tamanhoDoNome = (nome) => (nome.length <= 5 ? 16 : nome.length <= 6 ? 14 : 12);
 
   function barco(pessoa, [x, y], nome, pontos) {
     const curto = nomeNaVela(nome);
@@ -53,19 +57,19 @@
     const detalhe = pessoa === 'p1'
       ? '<path d="M60 112 65.5-10h2L63 112zM67-10l16 5-16 5z"/>'
       : '<path d="M60 112 65 0h2l-4 112z"/>';
-    return `<g class="barco" data-anima="barco-${pessoa}" data-transform="translate(${x.toFixed(1)}px, ${y}px) scale(1.1)">
+    return `<g class="barco" data-anima="barco-${pessoa}" data-transform="translate(${x.toFixed(1)}px, ${y}px) scale(0.78)">
       <rect x="-40" y="115" width="32" height="4" rx="2" fill="#fff"/>${detalhe}
       <path d="M9 112h82a5 5 0 0 1 0 10H9a5 5 0 0 1 0-10z"/>
       <path fill="var(--${pessoa})" d="M66 4l-4 100q-32 8-60-8Q20 40 66 4z"/>
       ${pessoa === 'p2' ? '<circle cx="50" cy="40" r="7" fill="#fff"/>' : ''}
       <text class="barco-nome" x="42" y="66" font-size="${tamanhoDoNome(curto)}" fill="${cor}">${esc(curto)}</text>
-      <text x="37" y="95" font-size="22" fill="${cor}">${pontos}</text></g>`;
+      <text x="37" y="96" font-size="28" fill="${cor}">${pontos}</text></g>`;
   }
 
   function cena({ p1, p2, lider, fracao, nomes, viagem }) {
     const pos = posicoes({ p1, p2, lider, fracao });
     const barcos = { p1: barco('p1', pos.p1, nomes.p1, p1), p2: barco('p2', pos.p2, nomes.p2, p2) };
-    const ordem = lider === 'p1' ? ['p1', 'p2'] : ['p2', 'p1'];
+    const ordem = lider === 'p2' ? ['p2', 'p1'] : ['p1', 'p2']; // quem está na raia de cima é desenhado antes
     return `<svg class="cena" role="img" aria-label="${esc(`Corrida de jangadas até a praia: ${nomes.p1} com ${p1} pontos, ${nomes.p2} com ${p2} pontos`)}" viewBox="0 0 390 240">
       <path fill="#fff" d="M0 200h390v40H0z"/><path fill="var(--mar)" d="M0 0h390v212H0z"/>
       <path fill="var(--raso)" d="M0 198q32.5-12 65 0t65 0 65 0 65 0 65 0 65 0v26q-32.5 14-65 0t-65 0-65 0-65 0-65 0-65 0z"/>

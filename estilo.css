@@ -1,7 +1,7 @@
 /* Visual Jangadas: mar verde-azulado, areia branca e duas velas. Cor chapada, sem degradê. */
 :root {
   color-scheme: light;
-  --mar: #19B5B0; --raso: #6FDCCB; --p1: #FFC61A; --p2: #D1351B; --tinta: #08313A; --apoio: #D3F1EC; --mudo: #3F5A60; --erro: #A3230D;
+  --mar: #19B5B0; --raso: #6FDCCB; --p1: #FFC61A; --p2: #D1351B; --tinta: #08313A; --apoio: #D3F1EC; --mar-forte: #0E8C88; --mudo: #3F5A60; --erro: #A3230D;
   --titulo: Sansita, "Trebuchet MS", sans-serif;
   --texto: Asap, "Segoe UI", system-ui, sans-serif;
   --barra: 72px;
@@ -40,7 +40,17 @@ h2 small { font: 600 13px var(--texto); }
 .conteudo > h2.menor { margin-top: 10px; }
 .mudo, small { color: var(--mudo); font-size: 13px; line-height: 18px; }
 .mudo b { color: var(--tinta); }
-.faixa { background: var(--apoio); border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 14px; }
+.faixa { background: var(--apoio); border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 14px; line-height: 20px; }
+.faixa.linha .btn { flex: none; }
+.faixa.linha span { font-weight: 400; }
+.faixa.alerta { display: flex; align-items: center; gap: 12px; width: 100%; background: #fff; box-shadow: inset 0 0 0 2px var(--erro); text-align: left; font-weight: 400; }
+.faixa.alerta span { flex: 1; }
+.faixa.alerta b { display: block; color: var(--erro); }
+.faixa.alerta u { flex: none; font-weight: 700; text-underline-offset: 3px; }
+.linha.comeco { justify-content: flex-start; gap: 2px; }
+.linha.comeco .seta { margin-left: -12px; }
+.engrenagem { position: relative; flex: none; margin-right: -10px; }
+.ponto { position: absolute; top: 7px; right: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--erro); box-shadow: 0 0 0 2px #fff; }
 .selo { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mar); vertical-align: -3px; }
 .quem { display: flex; align-items: center; gap: 6px; font: 700 17px/24px var(--texto); min-width: 0; overflow-wrap: anywhere; }
 .quem svg { flex: none; }
@@ -62,7 +72,7 @@ h2 small { font: 600 13px var(--texto); }
 .dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tres .btn { padding: 8px 4px; }
-.andamento { min-height: 44px; }
+.situacao { min-height: 44px; }
 .bloco h3 { margin: 12px 0 6px; font: 700 15px/20px var(--texto); }
 .quatro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .quatro .btn { padding: 8px 2px; }
@@ -71,7 +81,7 @@ h2 small { font: 600 13px var(--texto); }
 /* ---------- regata ---------- */
 .fundo-mar { background: var(--mar); }
 .fundo-mar .topo { position: relative; z-index: 1; background: none; }
-.cena { display: block; width: 100%; margin: -30px 0 -1px; fill: var(--tinta); font-family: var(--titulo); font-weight: 900; text-anchor: middle; overflow: hidden; }
+.cena { display: block; width: 100%; margin: -14px 0 -1px; fill: var(--tinta); font-family: var(--titulo); font-weight: 900; text-anchor: middle; overflow: hidden; }
 .cena .barco { transition: transform .7s ease-out; transform-box: view-box; transform-origin: 0 0; }
 .cena-lugar { font-size: 15px; }
 .barco-nome { font-family: var(--texto); font-weight: 700; }
@@ -84,11 +94,11 @@ h2 small { font: 600 13px var(--texto); }
 .minis .mini + .mini { margin-left: -48px; }
 .mini .foto { width: 84px; height: 112px; border-radius: 42px 8px 8px 8px / 56px 8px 8px 8px; box-shadow: 0 0 0 3px #fff; }
 .medida { font-size: 16px; white-space: nowrap; }
-.medidor { position: relative; padding-top: 20px; margin: 2px 0 6px; }
-.trilho { height: 16px; border-radius: 8px; background: var(--apoio); overflow: hidden; }
-.trilho i { display: block; height: 100%; border-radius: 8px; background: var(--mar); transition: transform .5s ease-out; }
-.barquinho { position: absolute; top: 0; left: 0; width: 100%; height: 20px; transition: transform .5s ease-out; pointer-events: none; }
-.medidor { overflow: hidden; }
+.medidor { margin: 8px 0 6px; }
+.trilho { height: 20px; border-radius: 10px; background: var(--apoio); overflow: hidden; }
+.trilho i { display: block; height: 100%; border-radius: 10px; background: var(--mar-forte); transition: transform .5s ease-out; }
+.riscos { display: flex; justify-content: space-evenly; height: 5px; margin-top: 3px; }
+.riscos i { width: 2px; border-radius: 1px; background: var(--mudo); }
 .outra { display: flex; align-items: center; gap: 10px; }
 .outra p { font-size: 13px; line-height: 18px; color: var(--mudo); margin: 0; }
 .outra b { display: block; font-size: 15px; line-height: 20px; color: var(--tinta); }
@@ -103,11 +113,11 @@ h2 small { font: 600 13px var(--texto); }
 .feed { gap: 18px; }
 .post { display: flex; gap: 14px; align-items: flex-start; }
 .post > div { flex: 1; min-width: 0; }
-.post-foto { flex: none; width: 47%; }
+.post-foto { flex: none; width: 56%; }
 .post .foto { aspect-ratio: 3 / 4; border-radius: 100px 10px 10px 10px / 130px 10px 10px 10px; }
 .post:nth-of-type(even) { flex-direction: row-reverse; }
 .post:nth-of-type(even) .foto { border-radius: 10px 100px 10px 10px / 10px 130px 10px 10px; }
-.post h2 { font: 900 24px/28px var(--titulo); margin-top: 6px; overflow-wrap: anywhere; }
+.post h2 { font: 900 20px/24px var(--titulo); margin-top: 6px; overflow-wrap: anywhere; }
 .tempo { font-weight: 600; }
 .legenda { margin-top: 8px; overflow-wrap: anywhere; }
 .post .mudo { margin-top: 4px; }
@@ -124,12 +134,13 @@ h2 small { font: 600 13px var(--texto); }
 .duelo > div:last-child { text-align: right; }
 .duelo > div:last-child .quem { flex-direction: row-reverse; }
 .total { font: 900 clamp(56px, 18.5vw, 78px)/1 var(--titulo); font-variant-numeric: tabular-nums; }
-.cabo { display: flex; gap: 3px; height: 10px; margin-top: 8px; }
-.cabo i { min-width: 10px; flex-basis: 0; border-radius: 5px; transition: flex-grow .5s ease-out; }
-.cabo .p1 { background: var(--p1); }
-.cabo .p2 { background: var(--p2); }
-.cabo.zerado i { background: var(--raso); }
-.veredito { margin-top: 8px; font: 800 17px/22px var(--titulo); text-align: center; text-wrap: balance; }
+/* O cabo: base escura para as duas cores aparecerem no mar, e uma marca fixa no meio. Quem puxa mais passa da marca. */
+.cabo { position: relative; display: flex; gap: 3px; height: 18px; margin-top: 12px; padding: 3px; border-radius: 9px; background: var(--tinta); }
+.cabo i { min-width: 6px; border-radius: 6px; }
+.cabo .p1 { flex: none; background: var(--p1); transition: width .5s ease-out; }
+.cabo .p2 { flex: 1; background: var(--p2); }
+.cabo b { position: absolute; left: 50%; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--tinta); }
+.veredito { margin-top: 10px; font: 800 17px/22px var(--titulo); text-align: center; text-wrap: balance; }
 .placar { gap: 20px; }
 .placar .bloco { padding-top: 16px; }
 .placar > .bloco:first-child { padding-top: 0; }
@@ -138,7 +149,8 @@ h2 small { font: 600 13px var(--texto); }
 .semana tbody tr { border: 0; }
 .semana th, .semana td { padding: 0; text-align: center; vertical-align: middle; }
 .semana thead th { font: 600 12px/16px var(--texto); color: var(--mudo); }
-.semana thead th.agora { color: var(--tinta); font-weight: 700; }
+.semana thead th { width: auto; }
+.semana thead th.agora span { display: inline-block; padding: 0 5px; border-radius: 8px; background: var(--tinta); color: #fff; font-weight: 700; }
 .semana thead td, .semana th[scope=row] { width: 30px; }
 .semana th[scope=row] { text-align: left; }
 .semana th[scope=row] span { display: block; height: 24px; }
@@ -148,35 +160,52 @@ h2 small { font: 600 13px var(--texto); }
 .pt.p1 { background: var(--p1); }
 .pt.p2 { background: var(--p2); color: #fff; }
 .pt.zero { background: var(--apoio); color: var(--mudo); }
-.pt.agora { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tinta); }
-.pt.depois { width: 6px; height: 6px; border-radius: 50%; background: var(--apoio); }
+.pt.depois { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--mudo); }
+.pt.fora { color: var(--mudo); font: 600 16px/32px var(--texto); }
 .vencidas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 8px; font-size: 14px; }
 .vencidas span { color: var(--mudo); font-weight: 600; }
 .bloco > .semana + .mudo { margin-top: 8px; }
-.origem { display: grid; gap: 10px; margin-top: 10px; }
-.par { display: grid; grid-template-columns: 42px minmax(0, 1fr) 76px minmax(0, 1fr) 42px; align-items: center; gap: 8px; }
-.par > b { font: 900 20px/24px var(--titulo); }
-.par > p ~ b { order: 5; text-align: right; }
-.par p { font-weight: 700; font-size: 15px; line-height: 18px; text-align: center; }
-.par small { display: block; font-weight: 400; font-size: 12px; line-height: 15px; }
+.origem { display: grid; gap: 14px; margin-top: 10px; }
+.habito p { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.habito p b { font-weight: 700; }
+.tira { display: grid; grid-template-columns: 20px minmax(0, 1fr) 34px; align-items: center; gap: 8px; height: 26px; }
+.tira > span:first-child { display: grid; }
+.tira > b { font: 900 18px/24px var(--titulo); font-variant-numeric: tabular-nums; text-align: right; }
 .trilha { display: flex; height: 14px; border-radius: 7px; background: var(--apoio); overflow: hidden; }
-.trilha:first-of-type { justify-content: flex-end; }
-.trilha i { border-radius: 7px; }
-.trilha i { box-shadow: inset 0 0 0 2px var(--tinta); }
+/* A ponta escura fecha a barra: o amarelo sozinho quase some no trilho claro. */
+.trilha i { min-width: 7px; border-right: 3px solid var(--tinta); }
 .trilha .p1 { background: var(--p1); }
 .trilha .p2 { background: var(--p2); }
+/* A temporada: uma coluna por semana em volta de uma linha. */
+.temporada { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; height: 78px; margin-top: 8px; }
+.temporada::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--tinta); }
+/* Cada semana é uma célula da altura toda; a coluna é desenhada dentro dela, encostada na linha. */
+.temporada i { position: relative; border-radius: 4px; }
+.temporada i::before { content: ""; position: absolute; left: 0; right: 0; height: var(--h); border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--tinta); }
+.temporada .p1::before { bottom: calc(50% + 1px); background: var(--p1); }
+.temporada .p2::before { top: calc(50% + 1px); background: var(--p2); }
+.temporada .igual::before { top: calc(50% - 4px); height: 8px; border-radius: 2px; background: var(--tinta); box-shadow: none; }
+.temporada .vem::before { top: calc(50% - 4px); left: calc(50% - 1px); right: auto; width: 2px; height: 8px; border-radius: 1px; background: var(--mudo); box-shadow: none; }
+.temporada .aberta { background: var(--apoio); }
+.pontas { font-size: 12px; }
+.pontas + .mudo { margin-top: 6px; }
 .mes h2 { flex: 1; }
 .mes { gap: 0; }
-.calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 50px; text-align: center; row-gap: 2px; }
+.calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 54px; margin-top: 8px; text-align: center; }
 .calendario small { font-weight: 600; font-size: 12px; }
 .dia { display: flex; flex-direction: column; align-items: center; min-height: 44px; color: var(--mudo); }
-.dia b { min-width: 24px; padding: 0 5px; border-radius: 9px; font: 400 12px/17px var(--texto); }
+.dia b { min-width: 24px; padding: 0 5px; border-radius: 9px; font: 400 13px/17px var(--texto); }
 .dia.passou b { font-weight: 700; color: var(--tinta); }
 .dia.agora b { background: var(--tinta); color: #fff; }
 .dia.viagem b { background: var(--p1); color: var(--tinta); font-weight: 700; }
 .dia i { font: 600 12px/16px var(--texto); color: var(--tinta); }
 .calendario .sem { display: grid; place-items: center; margin-left: 6px; border-left: 2px solid var(--apoio); }
-.calendario + .mudo { margin-top: 8px; }
+.sem b { padding: 0 5px; border-radius: 9px; background: var(--apoio); font: 700 12px/20px var(--texto); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sem b.p1 { background: var(--p1); }
+.sem b.p2 { background: var(--p2); color: #fff; }
+.sem small { font-size: 11px; line-height: 13px; }
+.mes + .legenda { margin-top: 2px; }
+.legenda svg { margin-right: 3px; vertical-align: -3px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 thead th { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
 th[scope=col] { width: 25%; }
@@ -187,13 +216,19 @@ th[scope=row] { text-align: left; }
 .ritmo th, .ritmo td { padding: 8px 0; }
 .ritmo tbody tr { border-top-width: 1px; }
 .ritmo + .mudo { margin-top: 6px; }
+.ritmo thead .quem { justify-content: flex-end; font-size: 15px; line-height: 20px; }
+.melhor { display: inline-block; padding: 0 8px; margin-right: -8px; border-radius: 10px; background: var(--apoio); }
 
 /* ---------- corpo ---------- */
 .abas { display: flex; gap: 8px; }
 .abas button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 4px 8px; border-radius: 12px; background: var(--apoio); font-weight: 700; font-size: 14px; line-height: 17px; min-width: 0; overflow-wrap: anywhere; }
 .abas button[aria-pressed=true] { background: var(--tinta); color: #fff; }
 .abas button svg { flex: none; }
-.abas button[aria-pressed=true] svg { background: #fff; border-radius: 6px; }
+.abas button[aria-pressed=true] svg { --tinta: #fff; }
+.comeco-corpo { display: flex; align-items: flex-start; gap: 16px; }
+.comeco-corpo .vazio { min-width: 0; }
+.pose { flex: none; display: grid; place-items: center; width: 96px; height: 150px; border-radius: 48px 10px 10px 10px / 60px 10px 10px 10px; background: var(--apoio); }
+.pose svg { fill: var(--raso); }
 .palco { position: relative; aspect-ratio: 3 / 4; border-radius: 120px 12px 12px 12px / 150px 12px 12px 12px; overflow: hidden; background: var(--apoio); }
 .palco .foto { position: absolute; inset: 0; }
 .palco .cima { clip-path: inset(0 calc(100% - var(--corte)) 0 0); }
@@ -205,7 +240,11 @@ th[scope=row] { text-align: left; }
 .palco input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 .palco:has(input:focus-visible) { outline: 3px solid var(--tinta); outline-offset: 2px; }
 details { margin-top: 8px; }
-summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+/* Abre e fecha no lugar: seta que gira, sem cara de link. */
+summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-weight: 600; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 6px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(-45deg); transition: transform .2s; }
+details[open] > summary::after { transform: rotate(45deg); }
 details .dois { margin-top: 8px; }
 .resultado { background: var(--p1); border: 0; border-radius: 16px; padding: 16px; }
 
@@ -226,6 +265,11 @@ details .dois { margin-top: 8px; }
 .cartao-treino small { color: var(--apoio); font-size: 14px; }
 .cartao-treino span, .dia-treino span, .item-treino span { min-width: 0; overflow-wrap: anywhere; }
 .cartao-treino svg, .dia-treino svg { flex: none; }
+.cartao-treino.leve { min-height: 52px; padding: 8px 14px; background: #fff; color: var(--tinta); box-shadow: inset 0 0 0 2px var(--apoio); }
+.cartao-treino.leve b { font-size: 16px; line-height: 20px; }
+.cartao-treino.leve small { color: var(--mudo); font-size: 13px; }
+.dia-treino > span { flex: 1; }
+.dia-treino .selo { flex: none; }
 .dias-treino { display: grid; gap: 8px; }
 .dia-treino { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; padding: 8px 14px; border-radius: 14px; background: var(--apoio); text-align: left; }
 .dia-treino b { display: block; font: 800 18px/22px var(--titulo); }
@@ -236,45 +280,63 @@ details .dois { margin-top: 8px; }
 .fases dt { font-weight: 700; margin-top: 8px; }
 .fases dd { margin: 0; }
 .resumo-bloco { border-top: 2px solid var(--apoio); padding: 8px 0; }
-.ex-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; text-align: left; }
-.ex-linha b { text-decoration: underline; text-underline-offset: 3px; }
-.ex-linha span { text-align: right; }
-.ex-marcavel { display: flex; align-items: center; gap: 10px; }
+.ex-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 4px 0; text-align: left; }
+.ex-linha > span { min-width: 0; }
+.ex-linha b { display: block; font-size: 16px; line-height: 21px; overflow-wrap: anywhere; }
+.ex-linha small { display: block; }
+.ex-linha svg { flex: none; color: var(--mudo); }
+p.ex-linha { justify-content: flex-start; }
+.ex-marcavel { display: flex; align-items: center; gap: 6px; margin-left: -8px; }
 .ex-marcavel .ex-linha { flex: 1; min-width: 0; }
-.marca { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--mar); }
-.marca svg { opacity: 0; }
-.marca[aria-pressed=true], .marca.feita { background: var(--mar); }
+/* O toque continua com 44 px; o círculo desenhado tem 28, para o nome do exercício mandar na linha. */
+.marca { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: #fff; }
+.marca::before { content: ""; grid-area: 1 / 1; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--mar-forte); }
+.marca svg { grid-area: 1 / 1; position: relative; opacity: 0; }
+.marca[aria-pressed=true]::before, .marca.feita::before { background: var(--mar-forte); }
 .marca[aria-pressed=true] svg, .marca.feita svg { opacity: 1; }
 .marca[aria-pressed=true] + .ex-linha b { text-decoration: line-through; }
+.modos { margin-bottom: 8px; }
+.gomos { display: flex; gap: 4px; height: 8px; margin: 6px 0 10px; }
+.gomos i { flex: 1; border-radius: 4px; background: var(--apoio); }
+.gomos .feito { background: var(--mar-forte); }
+.semana-feita .gomos { margin-bottom: 0; }
 .andamento { font: 800 18px/24px var(--titulo); }
 .andamento span { font: 400 14px/20px var(--texto, inherit); color: var(--mudo); }
-.avanco.clara { margin: 6px 0 10px; background: var(--apoio); }
-.avanco.clara i { background: var(--mar); border-radius: 3px; transition: width .25s; }
-.semana-feita .avanco { margin-bottom: 0; }
 .topo-sessao { padding-bottom: 12px; }
 .topo-sessao h1 { font-size: 24px; line-height: 28px; }
 .avanco { height: 6px; margin-top: 10px; border-radius: 3px; background: var(--raso); overflow: hidden; }
 .avanco i { display: block; height: 100%; background: var(--tinta); }
 .palco-treino { position: relative; background: var(--raso); --areia: #F3E2B8; }
 .palco-treino svg { display: block; width: 100%; height: auto; max-height: 58dvh; }
-.fase-mov { position: absolute; left: 14px; top: 12px; max-width: 58%; padding: 4px 14px; border-radius: 16px; background: #fff; font: 800 17px/24px var(--titulo); }
-.fase-mov:empty { display: none; }
-.lento { position: absolute; right: 14px; top: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #fff; font-weight: 700; font-size: 14px; }
-.lento[aria-pressed=true] { background: var(--p1); }
+/* Os controles ficam numa faixa de areia embaixo do desenho, que continua o chão: nada cobre o corpo. */
+.controles { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 14px; background: var(--areia); }
+.fase-mov { flex: 1; min-width: 0; font: 800 17px/22px var(--titulo); }
+.controles div { display: flex; flex: none; gap: 6px; margin-left: auto; }
+.controles button { min-height: 44px; padding: 0 12px; border-radius: 12px; background: #fff; font-weight: 700; font-size: 14px; }
+.controles button[aria-pressed=true] { background: var(--tinta); color: #fff; }
+.musculos { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px var(--lado) 0; font-size: 14px; line-height: 20px; }
+.musculos i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 4px; vertical-align: -2px; box-shadow: inset 0 0 0 1.5px var(--tinta); }
+.musculos .forca { background: #E8402F; }
+.musculos .ajuda { background: #F2937A; }
+.so-exercicio { display: flex; flex-direction: column; gap: 12px; }
+.so-exercicio .musculos { padding-left: 0; padding-right: 0; padding-top: 0; }
+.elo.volta { display: inline-flex; align-items: center; gap: 4px; margin-bottom: -8px; font-weight: 700; text-decoration: none; }
+.bloco > h2 + .dicas { margin-top: 6px; }
 .fiz { justify-content: center; text-align: center; }
 .descanso { display: grid; justify-items: center; gap: 6px; padding: 16px; border-radius: 16px; background: var(--tinta); color: #fff; text-align: center; }
 .descanso strong { font: 900 60px/1 var(--titulo); font-variant-numeric: tabular-nums; }
 .descanso .btn { color: var(--tinta); margin-top: 4px; }
 .descanso span { font: 800 20px/24px var(--titulo); }
 .descanso.correr { background: var(--p1); color: var(--tinta); }
-.par { display: grid; gap: 8px; }
-.par h2 { font: 800 20px/24px var(--titulo); }
+.serie { display: grid; gap: 8px; }
+.serie h2 { font: 800 20px/24px var(--titulo); }
 .emenda { font-weight: 600; font-size: 14px; padding-left: 16px; }
 .item-treino { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 8px 14px 8px 10px; border-radius: 14px; background: var(--apoio); text-align: left; }
 .item-treino b, .item-treino small { display: block; }
 .item-treino i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; font: 900 18px/1 var(--titulo); }
-.item-treino[aria-current] { background: var(--p1); }
-.item-treino[aria-current] small { color: var(--tinta); }
+.item-treino i { color: var(--tinta); }
+.item-treino[aria-current] { background: var(--tinta); color: #fff; }
+.item-treino[aria-current] small { color: var(--apoio); }
 .item-treino.feito i { background: var(--mar); }
 .carga { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .carga b, .carga small { display: block; }
@@ -294,7 +356,7 @@ details .dois { margin-top: 8px; }
 .barra button { flex: 1; min-width: 0; height: var(--barra); display: grid; place-content: center; justify-items: center; gap: 3px; color: var(--mudo); font-weight: 600; font-size: 12px; }
 .barra span { display: grid; place-items: center; width: 48px; height: 30px; border-radius: 15px; }
 .barra [aria-current] { color: var(--tinta); font-weight: 700; }
-.barra [aria-current] span { background: var(--p1); }
+.barra [aria-current] span { background: var(--tinta); color: #fff; }
 
 /* ---------- folha e formulários ---------- */
 #folha { width: min(480px, 100%); max-width: none; max-height: 92dvh; margin: auto auto 0; padding: 8px var(--lado) calc(24px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 24px 24px 0 0; color: var(--tinta); background: #fff; overflow-y: auto; overscroll-behavior: contain; }
@@ -320,8 +382,9 @@ legend { padding: 0; margin-bottom: 6px; }
 .chips span { display: block; padding: 0 14px; border-radius: 22px; background: var(--apoio); font-weight: 600; line-height: 44px; }
 .notas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .notas span { display: block; border-radius: 12px; background: var(--apoio); font: 900 20px/48px var(--titulo); text-align: center; }
-:is(.opcoes, .chips, .notas) input:checked + span { background: var(--p1); box-shadow: inset 0 0 0 2px var(--tinta); }
-:is(.opcoes, .chips, .notas) input:checked + span small { color: var(--tinta); }
+/* Escolhido é sempre tinta com texto branco; o amarelo fica para a pessoa 1 e para o botão principal. */
+:is(.opcoes, .chips, .notas) input:checked + span { background: var(--tinta); color: #fff; }
+:is(.opcoes, .chips, .notas) input:checked + span small { color: var(--apoio); }
 :is(.opcoes, .chips, .notas) input:focus-visible + span { outline: 3px solid var(--tinta); outline-offset: 2px; }
 .so-outra { display: none; }
 form:has([name=atividade][value=outra]:checked) .so-outra { display: block; }

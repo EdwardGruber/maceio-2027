@@ -16,6 +16,8 @@
       const sessao = () => h.banco().sessao || null;
       let fimDoTreino = null;
       let lento = false;
+      let pausado = false;
+      const soltarPausa = () => { pausado = false; document.querySelectorAll('.pausa').forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.textContent = 'Pausar'; }); };
 
       /* ---------- som, voz e tela ligada ---------- */
       let audio = null;
@@ -70,7 +72,7 @@
         bonecos.forEach((svg) => {
           const e = Boneco.EXERCICIOS[svg.dataset.ex];
           if (!e) return;
-          const t = (tempos.get(svg) || 0) + passou * (lento ? 0.35 : 1);
+          const t = (tempos.get(svg) || 0) + (pausado ? 0 : passou * (lento ? 0.35 : 1));
           tempos.set(svg, t);
           const m = Boneco.momento(e, t);
           if (!parado.matches) svg.innerHTML = Boneco.desenhar(e, m.p, m.v, svg.dataset.quem);
@@ -135,7 +137,7 @@
           id: `${eu()}|${s.dia}|${s.indice}`, pessoa: eu(), dia: s.dia, semana: s.semana, indice: s.indice, nome: p.dias[s.indice].nome,
           cargas: campos.cargas || {}, series: campos.series || 0, minutos, criadoEm: Date.now(),
         });
-        fimDoTreino = { nome: p.dias[s.indice].nome, atividade: p.dias[s.indice].corrida ? 'Corrida' : p.atividade, minutos, series: campos.series || 0 };
+        fimDoTreino = { dia: h.hoje(), nome: p.dias[s.indice].nome, atividade: p.dias[s.indice].corrida ? 'Corrida' : p.atividade, minutos, series: campos.series || 0 };
         h.banco().sessao = null;
         const m = h.banco().marcas;
         if (m && m.dias) delete m.dias[s.indice]; // o treino já está guardado: as marcas dele não servem mais
@@ -166,11 +168,15 @@
 
       /* ---------- toques ---------- */
       const semanaAgora = () => T.semanaDe({ estado: estado(), eu: eu(), hoje: h.hoje() });
+      let diaNaFolha = null; // a lista aberta por último na folha: é para ela que a demonstração de um exercício volta
       function mostrarDia(indice, podeComecar) {
         const p = plano();
         const semana = Math.max(1, semanaAgora());
         const marcar = podeComecar ? { feitos: P.marcasDoDia(h.banco().marcas, h.hoje(), indice).feitos, pronto: P.feitosNaSemana(estado(), eu(), h.hoje()).has(indice) } : undefined;
-        h.abrirFolha(Telas.folha(p.dias[indice].nome, `${T.dentroDoDia(p, semana, indice, marcar)}${podeComecar ? `<button type="button" class="btn cheio grande" data-acao="comecar-treino" data-indice="${indice}">Começar este treino</button>` : ''}`));
+        const marcou = marcar && !marcar.pronto && marcar.feitos.length > 0;
+        const comecar = p.dias[indice].corrida ? 'Correr com o relógio' : marcou ? 'Seguir o passo a passo do início' : 'Seguir o passo a passo';
+        diaNaFolha = { indice, podeComecar, rolagem: 0 };
+        h.abrirFolha(Telas.folha(p.dias[indice].nome, `${T.dentroDoDia(p, semana, indice, marcar)}${podeComecar ? `<button type="button" class="btn cheio grande" data-acao="comecar-treino" data-indice="${indice}">${comecar}</button>` : ''}`));
       }
       function mexerNaSessao(fazer) {
         const s = sessao();
@@ -192,14 +198,28 @@
         marcar: (el) => {
           const indice = Number(el.dataset.indice);
           const semana = Math.max(1, semanaAgora());
-          h.banco().marcas = P.alternarMarca(h.banco().marcas, h.hoje(), indice, el.dataset.chave, Date.now());
+          const marcasAntes = h.banco().marcas;
+          h.banco().marcas = P.alternarMarca(marcasAntes, h.hoje(), indice, el.dataset.chave, Date.now());
           const a = P.andamento(plano(), semana, indice, h.banco().marcas, h.hoje());
           if (a.feitos >= a.total) {
             const inicio = P.marcasDoDia(h.banco().marcas, h.hoje(), indice).inicio;
             const dia = P.diaDoPlano(plano(), semana, indice);
+            const hoje = h.hoje();
             fimDoTreino = null;
             h.fecharFolha();
-            guardar({ indice, dia: h.hoje(), semana }, { minutos: P.minutosDoCheck(inicio, Date.now(), P.minutosEstimados(plano(), semana, indice)), series: dia.corrida ? 0 : P.passos(dia).length });
+            guardar({ indice, dia: hoje, semana }, { minutos: P.minutosDoCheck(inicio, Date.now(), P.minutosEstimados(plano(), semana, indice)), series: dia.corrida ? 0 : P.passos(dia).length });
+            // Um toque errado no último círculo não pode custar o treino: por alguns segundos dá para voltar atrás.
+            h.avisar('Treino guardado.', () => {
+              const guardado = R.vivo(estado(), 'sessoes', `${eu()}|${hoje}|${indice}`);
+              if (guardado) h.gravar('sessoes', { ...guardado, excluido: true });
+              // Só as marcas deste treino voltam: o que foi marcado em outro dia nesse meio-tempo fica como está.
+              const dele = marcasAntes && marcasAntes.dias ? marcasAntes.dias[indice] : null;
+              const agora = h.banco().marcas;
+              if (!agora) h.banco().marcas = marcasAntes;
+              else if (dele && agora.semana === marcasAntes.semana) agora.dias = { ...agora.dias, [indice]: dele };
+              fimDoTreino = null;
+              h.concluir();
+            });
             return;
           }
           h.salvar();
@@ -212,6 +232,7 @@
           h.ui.redesenhar = true; // a lista da semana se atualiza quando a folha fechar
         },
         'comecar-treino': (el) => {
+          soltarPausa();
           acordarSom();
           const indice = Number(el.dataset.indice);
           const corrida = !!plano().dias[indice].corrida;
@@ -225,6 +246,7 @@
           scrollTo(0, 0);
         },
         fiz: () => {
+          soltarPausa();
           acordarSom();
           manterTela(true);
           segurando = 0;
@@ -246,10 +268,24 @@
           s.cargas[e.id] = Math.max(0, Math.min(e.carga === 'elastico' ? T.ELASTICOS.length - 1 : 400, novo));
         }),
         lento: () => { lento = !lento; document.querySelectorAll('.lento').forEach((b) => b.setAttribute('aria-pressed', lento)); },
+        /* Parado, dá para olhar com calma a posição do corpo naquele ponto do movimento. */
+        pausar: () => { pausado = !pausado; document.querySelectorAll('.pausa').forEach((b) => { b.setAttribute('aria-pressed', pausado); b.textContent = pausado ? 'Continuar' : 'Pausar'; }); },
         'ver-exercicio': (el) => {
           const e = T.exercicio(el.dataset.ex);
-          h.abrirFolha(Telas.folha(e.nome, T.verExercicio(e.id, (plano() || {}).boneco || 'ele')));
+          const folha = $('#folha');
+          // Só volta para a lista quem veio dela: na sessão guiada a folha estava fechada.
+          const origem = folha.open && diaNaFolha && el.closest('#folha') ? diaNaFolha : null;
+          if (origem) origem.rolagem = folha.scrollTop;
+          diaNaFolha = origem;
+          soltarPausa();
+          h.abrirFolha(Telas.folha(e.nome, T.verExercicio(e.id, (plano() || {}).boneco || 'ele', origem ? plano().dias[origem.indice].nome : '')));
           animar();
+        },
+        'voltar-dia': () => {
+          if (!diaNaFolha) { h.fecharFolha(); return; }
+          const { indice, podeComecar, rolagem } = diaNaFolha;
+          mostrarDia(indice, podeComecar);
+          $('#folha').scrollTop = rolagem;
         },
         'corrida-vai': () => { acordarSom(); manterTela(true); mexerNaSessao((s) => { s.rodando = true; s.desde = Date.now(); }); },
         'corrida-pausa': () => mexerNaSessao((s) => { s.somado += (Date.now() - s.desde) / 1000; s.rodando = false; }),
@@ -257,6 +293,7 @@
         'largar-treino': () => {
           const s = sessao();
           const comecou = s.passo > 0 || s.somado > 0 || s.rodando;
+          soltarPausa();
           if (!comecou) { h.banco().sessao = null; manterTela(false); h.salvar(); h.desenhar(); return; }
           h.abrirFolha(Telas.folha('Parar o treino?', `<p>Você pode guardar o que já fez ou descartar.</p><div class="dois"><button type="button" class="btn cheio" data-acao="guardar-treino">Guardar assim</button><button type="button" class="btn contorno" data-acao="descartar-treino">Descartar</button></div>`));
         },
@@ -267,7 +304,7 @@
 
       return {
         acoes,
-        contexto: (ctx) => ({ ...ctx, sessao: sessao(), marcas: h.banco().marcas || null, fimDoTreino, lento, cartaoTreino: T.cartao({ ...ctx, sessao: sessao() }) }),
+        contexto: (ctx) => { if (fimDoTreino && fimDoTreino.dia !== h.hoje()) fimDoTreino = null; return ({ ...ctx, sessao: sessao(), marcas: h.banco().marcas || null, fimDoTreino, lento, pausado, cartaoTreino: T.cartao({ ...ctx, sessao: sessao() }) }); },
         depoisDeDesenhar: animar,
         /* Valores já preenchidos na folha da foto, quando ela vem do fim de um treino. */
         paraAFoto: () => fimDoTreino && { atividade: fimDoTreino.atividade, minutos: fimDoTreino.minutos },

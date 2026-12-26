@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const R = Regras;
-  const VERSAO = '1.6';
+  const VERSAO = '1.7';
   const CHAVE = 'maceio2027:v1';
   const ID_BACKUP = 'maceio-2027';
   const LIMITE_AGUA = 10000;
@@ -68,7 +68,7 @@
     ui.redesenhar = false;
     diaDesenhado = hoje();
     app.innerHTML = temJogo() ? Telas[ui.vista](contexto()) : Telas.entrada(contexto());
-    $('#barra').innerHTML = temJogo() ? Telas.barra(ui.vista === 'treino' ? 'hoje' : ui.vista) : '';
+    $('#barra').innerHTML = temJogo() ? Telas.barra(ui.vista) : '';
     animar(app);
     treino.depoisDeDesenhar();
     Fotos.marcar(app);
@@ -94,6 +94,8 @@
   }
 
   function irPara(vista, trocarEndereco = true) {
+    // Quem entrou em Ajustes pela engrenagem volta com o Voltar do celular para onde estava, sem reabrir Ajustes.
+    ui.deDentro = trocarEndereco && vista === 'ajustes';
     ui.vista = vista;
     ui.dia = null;
     if (vista === 'placar') ui.mes = mesInicial();
@@ -162,7 +164,7 @@
   const erroNoForm = (texto) => { const p = $('.erro', folha.open ? folha : $('#app')); if (p) { p.textContent = texto; p.scrollIntoView({ block: 'nearest' }); } else avisar(texto); };
 
   const treino = TreinoApp.criar({
-    banco: () => banco, ui, gravar, concluir, salvar, desenhar, confirmar, abrirFolha, fecharFolha, irPara, hoje,
+    banco: () => banco, ui, gravar, concluir, salvar, desenhar, avisar, confirmar, abrirFolha, fecharFolha, irPara, hoje,
   });
 
   /* ---------- fotos ---------- */
@@ -272,13 +274,25 @@
     gravar('agua', { id: `${banco.eu}|${dia}`, pessoa: banco.eu, dia, ml: Math.max(0, Math.min(LIMITE_AGUA, Math.round(ml))) });
   }
 
+  /* Toda mudança na água avisa o que fez e pode ser desfeita. */
+  function mudarAgua(dia, total, texto) {
+    const antes = R.resumoDia(banco.estado, banco.eu, dia);
+    marcarAgua(dia, total);
+    concluir();
+    const bateu = !antes.aguaOk && R.resumoDia(banco.estado, banco.eu, dia).aguaOk;
+    avisar(bateu ? 'Meta de água batida, 1 ponto.' : texto, () => {
+      if (R.podeEditar(banco.estado, dia, hoje())) { marcarAgua(dia, antes.ml); concluir(); }
+    });
+  }
+
   const ACOES = {
     ir: (el) => irPara(el.dataset.vista),
+    voltar: () => { if (ui.deDentro) history.back(); else irPara('hoje'); },
     fechar: fecharFolha,
     confirmar: () => { const f = ui.aoConfirmar; fecharFolha(); if (f) f(); },
     abrir: (el) => {
       const tipo = el.dataset.form;
-      if (['agua', 'sono'].includes(tipo) && !diaEditavel()) return;
+      if (['agua', 'agua-total', 'sono'].includes(tipo) && !diaEditavel()) return;
       const deCorpo = { antes: { momento: 'antes', angulo: 'frente' }, depois: { momento: 'depois', angulo: 'frente' }, angulo: { momento: el.dataset.momento, angulo: el.dataset.angulo } };
       abrirForm(tipo, deCorpo[tipo]);
     },
@@ -295,14 +309,7 @@
 
     agua: (el) => {
       const dia = diaEditavel();
-      if (!dia) return;
-      const antes = R.resumoDia(banco.estado, banco.eu, dia);
-      marcarAgua(dia, antes.ml + Number(el.dataset.ml));
-      concluir();
-      const bateu = !antes.aguaOk && R.resumoDia(banco.estado, banco.eu, dia).aguaOk;
-      avisar(bateu ? 'Meta de água batida, 1 ponto.' : `${el.dataset.ml} ml marcados.`, () => {
-        if (R.podeEditar(banco.estado, dia, hoje())) { marcarAgua(dia, antes.ml); concluir(); }
-      });
+      if (dia) mudarAgua(dia, R.resumoDia(banco.estado, banco.eu, dia).ml + Number(el.dataset.ml), `${el.dataset.ml} ml marcados.`);
     },
 
     'foto-treino': (el) => {
@@ -320,6 +327,13 @@
       });
     },
     minutos: (el) => { $('[name=minutos]', folha).value = el.dataset.min; },
+    'sono-passo': (el) => {
+      const campo = $('[name=total]', folha);
+      const min = Math.max(15, Math.min(16 * 60, Number(campo.value) + Number(el.dataset.s)));
+      campo.value = min;
+      $('#sono-tempo', folha).textContent = Telas.horas(min);
+      $('#sono-vale', folha).textContent = Telas.valeSono(min);
+    },
     'editar-treino': (el) => {
       const t = R.vivo(banco.estado, 'treinos', el.dataset.id);
       if (t && diaEditavel(t.dia)) abrirForm('treino', { dia: t.dia, registro: t, previa: Fotos.pronta(t.foto) });
@@ -424,6 +438,7 @@
       banco.sinc = null;
       Fotos.usar(null);
       sinc.situacao = 'desligado';
+      sinc.problema = '';
       salvar();
       desenhar();
     }),
@@ -519,12 +534,22 @@
     datas: (d) => { const datas = lerDatas(d); fecharE(() => gravar('config', { ...banco.estado.config.jogo, ...datas })); },
     agua: (d) => {
       const ml = inteiroDe(d.ml);
+      if (ml === null || ml < 1 || ml > LIMITE_AGUA) throw new Error('Escreva quanto bebeu em ml, como 350.');
+      const dia = diaEditavel(form.dia);
+      if (!dia) return;
+      fecharFolha();
+      mudarAgua(dia, R.resumoDia(banco.estado, banco.eu, dia).ml + ml, `${ml} ml marcados.`);
+    },
+    'agua-total': (d) => {
+      const ml = inteiroDe(d.ml);
       if (ml === null || ml > LIMITE_AGUA) throw new Error('Escreva o total em ml, como 1500, até 10000.');
       const dia = diaEditavel(form.dia);
-      if (dia) fecharE(() => marcarAgua(dia, ml));
+      if (!dia) return;
+      fecharFolha();
+      mudarAgua(dia, ml, 'Total de água corrigido.');
     },
     sono: (d) => {
-      const minutos = Number(d.horas) * 60 + Number(d.minutos);
+      const minutos = Number(d.total);
       if (!minutos) throw new Error('Escolha quantas horas dormiu.');
       if (!d.nota) throw new Error('Dê uma nota de 1 a 5 para a noite.');
       const dia = diaEditavel(form.dia);
@@ -683,7 +708,14 @@
   }
 
   /* ---------- sincronização ---------- */
-  const sinc = { situacao: 'desligado', mensagem: '', emCurso: false, repetir: false, relogio: null };
+  const sinc = { situacao: 'desligado', mensagem: '', emCurso: false, repetir: false, relogio: null, problema: '' };
+  /* Erro e falta de internet aparecem em Hoje e no Placar: quando um começa ou termina, a tela é refeita. */
+  function mostrarSinc() {
+    const problema = ['erro', 'offline'].includes(sinc.situacao) ? sinc.situacao : '';
+    const mudou = problema !== sinc.problema;
+    sinc.problema = problema;
+    if (mudou || ui.vista === 'ajustes') desenharSePossivel();
+  }
 
   const MENSAGENS = {
     chave: 'A planilha recusou a chave. Desconecte e conecte com o código atual.',
@@ -703,7 +735,7 @@
     const conexao = banco.sinc;
     if (!conexao) return;
     if (sinc.emCurso) { sinc.repetir = true; return; }
-    if (navigator.onLine === false) { sinc.situacao = 'offline'; if (ui.vista === 'ajustes') desenharSePossivel(); return; }
+    if (navigator.onLine === false) { sinc.situacao = 'offline'; mostrarSinc(); return; }
     sinc.emCurso = true;
     sinc.situacao = 'enviando';
     let mudou = false;
@@ -727,7 +759,7 @@
       sinc.mensagem = mensagemSinc(e);
     } finally {
       sinc.emCurso = false;
-      if (ui.vista === 'ajustes') desenharSePossivel();
+      mostrarSinc();
       Fotos.marcar($('#app'));
       if (sinc.repetir) { sinc.repetir = false; agendarSinc(300); }
     }

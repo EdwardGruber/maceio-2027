@@ -138,7 +138,7 @@
   const api = {
     COLECOES, PONTOS, PONTOS_DO_DIA, SONO_MINIMO, estadoNovo, vivos, vivo, outra,
     hojeLocal, somaDias, diasEntre, segundaDe, config, diaVale, podeEditar, faltam, liberaDepois,
-    pesoEm, metaAgua, resumoDia, total, diasDeTreino, pontosDaSemana, origem, vencedorDaSemana, semanas, sequencia, medias, placar, resultadoDosVotos,
+    pesoEm, metaAgua, resumoDia, diasValidos, total, diasDeTreino, pontosDaSemana, origem, vencedorDaSemana, semanas, sequencia, medias, placar, resultadoDosVotos,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Regras = api;

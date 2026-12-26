@@ -65,7 +65,7 @@
   }
 
   /* ---------- peças ---------- */
-  const COR = { pele: '#E8ECEE', longe: '#AAB6BC', tinta: '#08313A', tenis: '#7C8990', tenisLonge: '#687379', forca: '#E8402F', forcaFibra: '#9E2418', ajuda: '#F3A893', ajudaFibra: '#C86F5C', musculo: '#BDC8CE', fibra: '#8D9BA3', linha: '#44555E', ferro: '#08313A', ferro2: '#3F5A60', brilho: '#D3F1EC' };
+  const COR = { pele: '#E8ECEE', longe: '#AAB6BC', tinta: '#08313A', tenis: '#7C8990', tenisLonge: '#687379', forca: '#E8402F', forcaFibra: '#9E2418', ajuda: '#F2937A', ajudaFibra: '#C86F5C', musculo: '#D0D8DC', fibra: '#8D9BA3', linha: '#44555E', ferro: '#08313A', ferro2: '#3F5A60', brilho: '#D3F1EC' };
   const bola = (c, r, cor) => `<circle cx="${n(c[0])}" cy="${n(c[1])}" r="${r}" fill="${cor}"/>`;
   /* Fuso: membro que afina de `a` (raio ra) até `b` (raio rb). `reto` corta a ponta b, como barra de calção. */
   function fuso(a, ra, b, rb, cor, reto) {
@@ -211,7 +211,7 @@
     const cima = s.local([-6.5, 63]);
     const baixo = soma(soma(s.quadril, vezes(u, 8)), vezes(adiante(s.quadril, s.joelho, s.o), -5));
     const g = fuso(cima, 6.5, meio, 10, cor[0]) + fuso(meio, 10, baixo, 7, cor[0]) + fuso(cima, 6.5, baixo, 7, cor[0]);
-    return g.replace(/\/>/g, ` stroke="${COR.pele}" stroke-width="2.6"/>`) + g + risco(soma(cima, vezes(s.fora, 3)), soma(baixo, vezes(s.fora, 4)), cor[1]);
+    return g.replace(/\/>/g, ` stroke="${COR.linha}" stroke-width="2.6"/>`) + g + risco(soma(cima, vezes(s.fora, 3)), soma(baixo, vezes(s.fora, 4)), cor[1]);
   }
 
   function deLado(ex, p, v) {

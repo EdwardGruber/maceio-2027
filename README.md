@@ -37,7 +37,7 @@ No Corpo, a foto de frente vira a meta feita pelo Gemini. As de lado e de costas
    - iPhone (Safari): Compartilhar > **Adicionar à Tela de Início**.
    - Android (Chrome): menu de três pontos > **Instalar app**.
 2. Abra pelo ícone novo, toque em **Começar a competição** e preencha nomes e datas.
-3. Em **Ajustes > Conectar a planilha**, cole o endereço e a chave.
+3. Em **Ajustes** (a engrenagem no alto da tela Hoje) **> Conectar a planilha**, cole o endereço e a chave.
 4. Toque em **Copiar código de conexão** e mande para a outra pessoa. O código dá acesso a tudo, inclusive às fotos: não publique.
 
 ### 3. O segundo celular

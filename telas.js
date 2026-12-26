@@ -56,6 +56,17 @@
     return `<p class="faixa">${ctx.conexao ? `${n}. Deixe o app aberto até terminar.` : `${n}: conecte a planilha em Ajustes.`}</p>`;
   }
 
+  /* Com a planilha fora do ar, o placar na tela pode estar velho: Hoje e Placar dizem isso, não só Ajustes. */
+  function faixaSinc(ctx) {
+    if (!ctx.conexao || !ctx.sinc) return '';
+    // `problema` só muda quando uma tentativa termina: durante a nova tentativa o aviso continua na tela.
+    if (ctx.sinc.problema === 'erro') {
+      return `<button type="button" class="faixa alerta" data-acao="ir" data-vista="ajustes"><span><b>Placar sem atualizar</b>${ctx.conexao.ultima ? `Última sincronização ${quando(ctx.conexao.ultima, ctx.agora)}.` : 'A planilha não respondeu.'} Seus registros continuam guardados aqui.</span><u>Resolver</u></button>`;
+    }
+    if (ctx.sinc.problema === 'offline') return '<p class="faixa">Sem internet. O que você marcar fica guardado e segue quando a conexão voltar.</p>';
+    return '';
+  }
+
   /* ---------- hoje ---------- */
   function resumoDaOutra(estado, p, dia) {
     const r = R.resumoDia(estado, p, dia);
@@ -66,18 +77,26 @@
     ].join(', ').replace(/^./, (c) => c.toUpperCase());
   }
 
-  function frasePlacar(estado, placar, acabou) {
+  /* Quem lê é uma das duas pessoas: com `eu`, a frase fala com ela ("Você está 3 pontos à frente"). */
+  function frasePlacar(estado, placar, acabou, eu, hoje) {
     const { lider, diferenca, criterio } = placar;
     if (!lider) return acabou ? 'Terminou empatado' : 'Vocês estão empatados';
-    const nome = esc(nomeDe(estado, lider));
-    if (criterio === 'dias') return acabou ? `${nome} venceu no desempate, por dias de treino` : `Empate em pontos; ${nome} tem mais dias de treino`;
+    const sou = lider === eu;
+    const nome = sou ? 'Você' : esc(nomeDe(estado, lider));
+    if (criterio === 'dias') return acabou ? `${nome} venceu no desempate, por dias de treino` : `Empate em pontos; ${sou ? 'você' : nome} tem mais dias de treino`;
     const pts = plural(diferenca, 'ponto', 'pontos');
-    return acabou ? `${nome} venceu por ${pts}` : `${nome} está ${pts} à frente`;
+    if (acabou) return `${nome} venceu por ${pts}`;
+    // Um treino vale 3: quem está atrás por pouco fica sabendo que dá para alcançar hoje.
+    const podeTreinar = !!eu && !!hoje && R.diaVale(estado, hoje) && !R.resumoDia(estado, eu, hoje).treinou;
+    const alcance = podeTreinar && !sou && diferenca <= R.PONTOS.treino ? (diferenca === R.PONTOS.treino ? ' Um treino empata.' : ' Um treino vira.') : '';
+    return `${nome} está ${pts} à frente${alcance ? '.' : ''}${alcance}`;
   }
 
   function blocoTreino(ctx, dia, r) {
     if (!r.treinou) {
-      return `<button type="button" class="cta" data-acao="foto-treino" data-origem="camera">${icone('camera', 28)}<span>Tirar foto do treino</span><b>+3</b></button>
+      // Quem já fez o treino do plano e ainda não postou a foto vê o nome dele no botão.
+      const doPlano = R.vivos(ctx.estado, 'sessoes').filter((s) => s.pessoa === ctx.eu && s.dia === dia).sort((a, b) => a.criadoEm - b.criadoEm).pop();
+      return `<button type="button" class="cta" data-acao="foto-treino" data-origem="camera">${icone('camera', 28)}<span>${doPlano ? `Falta a foto: ${esc(doPlano.nome)}` : 'Tirar foto do treino'}</span><b>+3</b></button>
         ${elo('foto-treino', 'Escolher da galeria', 'data-origem="galeria"')}`;
     }
     const lista = r.treinos.map((t) => `<button type="button" class="mini" data-acao="ver-treino" data-id="${esc(t.id)}" aria-label="Ver ${esc(t.atividade)}">${imagem(ctx, t.foto, '')}</button>`).join('');
@@ -94,13 +113,13 @@
     }
     const cheio = Math.min(1, r.ml / r.meta);
     const falta = r.meta - r.ml;
-    return `<section class="bloco"><div class="linha"><h2>Água</h2><b class="medida">${litros(r.ml)} de ${litros(r.meta)} L</b></div>
+    return `<section class="bloco"><div class="linha"><h2>Água${r.aguaOk ? ` ${selo()} <small>1 ponto</small>` : ''}</h2><b class="medida">${litros(r.ml)} de ${litros(r.meta)} L</b></div>
       <div class="medidor" role="img" aria-label="${Math.min(100, r.aguaPct)}% da meta de água">
         <div class="trilho"><i data-anima="agua" data-transform="translateX(${(cheio * 100 - 100).toFixed(1)}%)"></i></div>
-        <div class="barquinho" data-anima="agua-barco" data-transform="translateX(${(cheio * 92).toFixed(1)}%)">${vela(blocoAgua.eu, 20)}</div>
+        <div class="riscos" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
-      <p class="mudo">${r.aguaOk ? `<b>Meta batida, 1 ponto</b>` : `Vale 1 ponto, ${falta < 1000 ? `faltam ${falta} ml` : `faltam ${litros(falta)} L`}`}</p>
-      <div class="quatro">${[200, 300, 500].map((n) => botao('agua', `+${n} ml`, 'suave', `data-ml="${n}"`)).join('')}${botao('abrir', 'Outro', 'contorno', 'data-form="agua"')}</div></section>`;
+      <p class="mudo">${r.aguaOk ? 'Meta batida.' : `Vale 1 ponto, ${falta < 1000 ? `faltam ${falta} ml` : `faltam ${litros(falta)} L`}`}</p>
+      <div class="quatro">${[200, 300, 500].map((n) => botao('agua', `+${n} ml`, 'suave', `data-ml="${n}"`)).join('')}${botao('abrir', '+ outro', 'suave', 'data-form="agua" aria-label="Somar outra quantidade"')}</div></section>`;
   }
 
   function blocoSono(r) {
@@ -127,7 +146,6 @@
       : falta > 1 ? `Faltam ${falta} dias` : falta === 1 ? 'Falta 1 dia' : falta === 0 ? 'Chegou o dia!' : 'Maceió 2027';
     const fracao = R.diasEntre(c.inicio, ctx.hoje) / Math.max(1, R.diasEntre(c.inicio, c.viagem));
     const editavel = R.podeEditar(estado, dia, ctx.hoje);
-    blocoAgua.eu = eu;
 
     const corpo = editavel
       ? `${dia === ctx.hoje ? ctx.cartaoTreino || '' : ''}${blocoTreino(ctx, dia, r)}${blocoAgua(r)}${blocoSono(r)}`
@@ -136,15 +154,23 @@
         ${botao('ir', antesDoInicio ? 'Ir para Corpo' : 'Ver o Placar', 'suave', `data-vista="${antesDoInicio ? 'corpo' : 'placar'}"`)}</section>`;
 
     const podeOntem = R.podeEditar(estado, ontem, ctx.hoje);
-    return `<div class="fundo-mar"><header class="topo"><h1>${titulo}</h1>
-        <div class="linha"><p>${diaExtenso(ctx.hoje)}</p>${editavel ? `<p class="pilula">${dia === ctx.hoje ? 'Hoje' : 'Ontem'} ${r.pontos} de ${R.PONTOS_DO_DIA}</p>` : ''}</div>
-        <p class="frase">${frasePlacar(estado, placar, acabou)}</p></header>
+    const deOntem = podeOntem ? R.resumoDia(estado, eu, ontem).pontos : R.PONTOS_DO_DIA;
+    const erroSinc = !!ctx.conexao && !!ctx.sinc && ctx.sinc.problema === 'erro';
+    // Ontem ainda vale ponto até a meia-noite: enquanto falta algo, o convite fica no alto, não no fim da página.
+    const faixaOntem = dia !== ctx.hoje
+      ? `<div class="faixa linha"><span>Você está preenchendo <b>${diaExtenso(dia)}</b>. Fecha hoje à meia-noite.</span>${botao('dia', 'Voltar para hoje', 'cheio')}</div>`
+      : deOntem < R.PONTOS_DO_DIA
+        ? `<div class="faixa linha"><span><b>Ontem ficou em ${deOntem} de ${R.PONTOS_DO_DIA}.</b> Fecha hoje à meia-noite.</span>${botao('dia', 'Completar', 'cheio', `data-dia="${ontem}"`)}</div>` : '';
+    return `<div class="fundo-mar"><header class="topo"><div class="linha"><h1>${titulo}</h1>
+          <button type="button" class="seta engrenagem" data-acao="ir" data-vista="ajustes" aria-label="${erroSinc ? 'Ajustes: a sincronização falhou' : 'Ajustes'}">${icone('ajustes', 24)}${erroSinc ? '<i class="ponto"></i>' : ''}</button></div>
+        <div class="linha"><p>${diaExtenso(ctx.hoje)}</p>${editavel ? `<p class="pilula">${dia === ctx.hoje ? 'Hoje' : 'Ontem'}: ${r.pontos} de ${R.PONTOS_DO_DIA} pts</p>` : ''}</div>
+        <p class="frase">${frasePlacar(estado, placar, acabou, eu, ctx.hoje)}</p></header>
       ${D.cena({ ...placar, fracao, nomes: { p1: nomeDe(estado, 'p1'), p2: nomeDe(estado, 'p2') }, viagem: diaMes(c.viagem) })}</div>
-      <div class="conteudo">${faixaFila(ctx)}
-      ${editavel && dia !== ctx.hoje ? `<p class="faixa">Você está preenchendo ${diaExtenso(dia)}. Fecha hoje à meia-noite.</p>` : ''}
+      <div class="conteudo">${faixaSinc(ctx)}${faixaFila(ctx)}
+      ${faixaOntem}
       ${corpo}
       ${editavel ? `<section class="bloco outra">${vela(outra, 26)}<p><b>${esc(nomeDe(estado, outra))} ${dia === ctx.hoje ? 'hoje' : 'ontem'}: ${R.resumoDia(estado, outra, dia).pontos} de ${R.PONTOS_DO_DIA}</b>${resumoDaOutra(estado, outra, dia)}</p></section>` : ''}
-      ${dia !== ctx.hoje ? elo('dia', 'Voltar para hoje') : podeOntem ? elo('dia', 'Preencher ontem', `data-dia="${ontem}"`) : ''}</div>`;
+      ${dia === ctx.hoje && podeOntem && deOntem >= R.PONTOS_DO_DIA ? elo('dia', 'Rever ontem', `data-dia="${ontem}"`) : ''}</div>`;
   }
 
   /* ---------- feed ---------- */
@@ -178,7 +204,8 @@
   }
 
   /* ---------- placar ---------- */
-  const INICIAIS = [['S', 'segunda'], ['T', 'terça'], ['Q', 'quarta'], ['Q', 'quinta'], ['S', 'sexta'], ['S', 'sábado'], ['D', 'domingo']];
+  /* Três letras: "S T Q Q S S D" repete inicial e obriga a contar colunas. */
+  const INICIAIS = [['seg', 'segunda'], ['ter', 'terça'], ['qua', 'quarta'], ['qui', 'quinta'], ['sex', 'sexta'], ['sáb', 'sábado'], ['dom', 'domingo']];
   const quemVenceu = (nomes, v) => (v === 'empate' ? 'empate' : `${nomes[v]} venceu`);
 
   function calendario(ctx, nomes) {
@@ -189,28 +216,39 @@
     const primeiro = `${mes}-01`;
     const total = R.diasEntre(primeiro, m === 12 ? `${a + 1}-01-01` : `${a}-${dois(m + 1)}-01`);
     const vazios = R.diasEntre(R.segundaDe(primeiro), primeiro);
+    // Na última coluna, o placar da semana na cor de quem levou: a vela fica só com um sentido, "treinou".
     const daSemana = (seg) => {
       const v = R.vencedorDaSemana(estado, seg, ctx.hoje);
-      return `<span class="sem" ${v ? `role="img" aria-label="Semana: ${quemVenceu(nomes, v)}"` : ''}>${!v ? '' : v === 'empate' ? velas(26, true, true) : vela(v, 24)}</span>`;
+      if (v) {
+        const a = R.pontosDaSemana(estado, 'p1', seg, ctx.hoje);
+        const b = R.pontosDaSemana(estado, 'p2', seg, ctx.hoje);
+        return `<span class="sem"><b class="${v === 'empate' ? 'igual' : v}" role="img" aria-label="Semana: ${quemVenceu(nomes, v)}, ${a} a ${b}">${a}×${b}</b></span>`;
+      }
+      const aberta = seg <= ctx.hoje && ctx.hoje <= R.somaDias(seg, 6) && R.diaVale(estado, ctx.hoje);
+      return `<span class="sem">${aberta ? '<small>em jogo</small>' : ''}</span>`;
     };
-    let celulas = '<span></span>'.repeat(vazios);
-    for (let n = 1; n <= total; n += 1) {
+    const umDia = (n) => {
       const dia = `${mes}-${dois(n)}`;
       const passou = R.diaVale(estado, dia) && dia <= ctx.hoje;
       const t1 = passou && R.resumoDia(estado, 'p1', dia).treinou;
       const t2 = passou && R.resumoDia(estado, 'p2', dia).treinou;
       const rotulo = !passou ? '' : t1 && t2 ? 'os dois treinaram' : t1 ? `só ${nomes.p1} treinou` : t2 ? `só ${nomes.p2} treinou` : 'ninguém treinou';
-      celulas += `<span class="dia ${dia === ctx.hoje ? 'agora' : ''} ${passou ? 'passou' : ''} ${dia === c.viagem ? 'viagem' : ''}" ${rotulo ? `role="img" aria-label="Dia ${n}: ${rotulo}"` : ''}><b>${n}</b>${passou ? velas(28, t1, t2) : dia === c.viagem ? '<i>viagem</i>' : ''}</span>`;
-      const fimDaLinha = (vazios + n) % 7 === 0;
-      if (fimDaLinha || n === total) celulas += `${fimDaLinha ? '' : '<span></span>'.repeat(7 - ((vazios + n) % 7))}${daSemana(R.segundaDe(dia))}`;
+      return `<span class="dia ${dia === ctx.hoje ? 'agora' : ''} ${passou ? 'passou' : ''} ${dia === c.viagem ? 'viagem' : ''}" ${rotulo ? `role="img" aria-label="Dia ${n}: ${rotulo}"` : ''}><b>${n}</b>${passou ? velas(28, t1, t2) : dia === c.viagem ? '<i>viagem</i>' : ''}</span>`;
+    };
+    // Semana inteira antes do início ou depois da viagem não entra: seria uma linha de números sem nada para dizer.
+    let celulas = '';
+    for (let seg = R.segundaDe(primeiro), n = 1 - vazios; n <= total; seg = R.somaDias(seg, 7), n += 7) {
+      if (R.somaDias(seg, 6) < c.inicio || seg > c.viagem) continue;
+      for (let k = n; k < n + 7; k += 1) celulas += k >= 1 && k <= total ? umDia(k) : '<span></span>';
+      celulas += daSemana(seg);
     }
     const antes = primeiro > c.inicio;
     const depois = `${mes}-31` < c.viagem;
     return `<section class="bloco"><div class="linha mes"><h2>${MESES[m - 1].replace(/^./, (x) => x.toUpperCase())}${a === 2027 ? '' : ` de ${a}`}</h2>
         <button type="button" class="seta" data-acao="mes" data-passo="-1" aria-label="Mês anterior" ${antes ? '' : 'disabled'}>${icone('antes', 20)}</button>
         <button type="button" class="seta" data-acao="mes" data-passo="1" aria-label="Próximo mês" ${depois ? '' : 'disabled'}>${icone('depois', 20)}</button></div>
-      <div class="calendario">${INICIAIS.map(([l]) => `<small aria-hidden="true">${l}</small>`).join('')}<small class="sem" aria-hidden="true">venceu</small>${celulas}</div>
-      <p class="mudo">A vela marca o dia com treino; na última coluna, quem levou a semana.</p></section>`;
+      <p class="mudo legenda">${vela('p1', 16)}${nomes.p1} ${vela('p2', 16)}${nomes.p2}: a vela marca o dia com treino. À direita, o placar de cada semana.</p>
+      <div class="calendario">${INICIAIS.map(([l]) => `<small aria-hidden="true">${l}</small>`).join('')}<small class="sem" aria-hidden="true">semana</small>${celulas}</div></section>`;
   }
 
   /* Os pontos de cada dia da semana, uma linha por pessoa. */
@@ -221,14 +259,15 @@
     const dias = INICIAIS.map((_, i) => R.somaDias(seg, i));
     const ultimo = R.somaDias(c.viagem, -1);
     const fecha = ultimo < dias[6] ? `fecha em ${diaMes(ultimo)}` : ctx.hoje === dias[6] ? 'fecha hoje à noite' : 'fecha domingo à noite';
+    // Três estados que não se confundem: traço (fora da competição), bolinha vazada (ainda vem) e número (dia jogado).
     const linha = (x) => `<tr><th scope="row"><span role="img" aria-label="${nomes[x]}">${vela(x, 24)}</span></th>${dias.map((d) => {
-      if (!R.diaVale(estado, d)) return '<td></td>';
+      if (!R.diaVale(estado, d)) return '<td><span class="pt fora" aria-hidden="true">–</span></td>';
       if (d > ctx.hoje) return '<td><span class="pt depois" aria-hidden="true"></span></td>';
       const n = R.resumoDia(estado, x, d).pontos;
-      return `<td><span class="pt ${n ? x : 'zero'} ${d === ctx.hoje ? 'agora' : ''}">${n}</span></td>`;
+      return `<td><span class="pt ${n ? x : 'zero'}">${n}</span></td>`;
     }).join('')}<td class="soma">${R.pontosDaSemana(estado, x, seg, ctx.hoje)}</td></tr>`;
     return `<div class="linha"><h2>Esta semana</h2><p class="mudo">${fecha}</p></div>
-      <table class="semana"><thead><tr><td></td>${INICIAIS.map(([l, nome], i) => `<th scope="col" abbr="${nome}" ${dias[i] === ctx.hoje ? 'class="agora"' : ''}>${l}</th>`).join('')}<th scope="col">Total</th></tr></thead>
+      <table class="semana"><thead><tr><td></td>${INICIAIS.map(([l, nome], i) => `<th scope="col" abbr="${nome}" ${dias[i] === ctx.hoje ? 'class="agora"' : ''}><span>${l}</span></th>`).join('')}<th scope="col">Total</th></tr></thead>
         <tbody>${linha('p1')}${linha('p2')}</tbody></table>`;
   }
 
@@ -237,10 +276,39 @@
     const maior = Math.max(...Object.values(o.p1), ...Object.values(o.p2));
     const regra = 'Treino com foto vale 3, meta de água vale 1 e 7 horas de sono valem 1.';
     if (!maior) return `<section class="bloco"><h2>De onde vêm os pontos</h2><p class="mudo">${regra}</p></section>`;
-    const barra = (x, n) => `<b>${n}</b><span class="trilha"><i class="${x}" style="width:${Math.round((n / maior) * 100)}%"></i></span>`;
-    const par = (campo, rotulo, vale) => `<div class="par" role="img" aria-label="${rotulo}: ${nomes.p1} ${o.p1[campo]}, ${nomes.p2} ${o.p2[campo]}">${barra('p1', o.p1[campo])}<p>${rotulo}<small>${vale}</small></p>${barra('p2', o.p2[campo])}</div>`;
+    // Uma barra embaixo da outra, saindo do mesmo lugar: comparar comprimento fica direto.
+    // O trilho inteiro é o máximo possível até hoje, então barra cheia quer dizer "não perdeu nenhum".
+    const dias = R.diasValidos(estado, hoje).length;
+    const barra = (x, n, possivel) => `<div class="tira"><span role="img" aria-label="${nomes[x]}">${vela(x, 20)}</span><span class="trilha">${n ? `<i class="${x}" style="width:${Math.min(100, Math.round((n / possivel) * 100))}%"></i>` : ''}</span><b>${n}</b></div>`;
+    const habito = (campo, rotulo, vale) => {
+      const possivel = dias * R.PONTOS[campo];
+      return `<div class="habito"><p><b>${rotulo}</b><small>${vale}, ${possivel} ${possivel === 1 ? 'possível' : 'possíveis'} até hoje</small></p>${barra('p1', o.p1[campo], possivel)}${barra('p2', o.p2[campo], possivel)}</div>`;
+    };
     return `<section class="bloco"><h2>De onde vieram os pontos</h2>
-      <div class="origem">${par('treino', 'Treino', '3 por dia')}${par('agua', 'Água', '1 por dia')}${par('sono', 'Sono', '1 por noite')}</div></section>`;
+      <div class="origem">${habito('treino', 'Treino', '3 por dia')}${habito('agua', 'Água', '1 por dia')}${habito('sono', 'Sono', '1 por noite')}</div></section>`;
+  }
+
+  /* A temporada inteira numa linha: uma coluna por semana, para cima quando a p1 levou, para baixo quando foi a p2.
+     A altura é a vantagem em pontos; a semana em jogo vem contornada e as que faltam, como tracinhos. */
+  function temporada(ctx, nomes, s) {
+    const { estado } = ctx;
+    const c = R.config(estado);
+    if (ctx.hoje < c.inicio) return '';
+    const ultimo = R.somaDias(c.viagem, -1);
+    let colunas = '';
+    let quantas = 0;
+    for (let seg = R.segundaDe(c.inicio); seg <= ultimo; seg = R.somaDias(seg, 7)) {
+      quantas += 1;
+      if (seg > ctx.hoje) { colunas += '<i class="vem"></i>'; continue; }
+      const dif = R.pontosDaSemana(estado, 'p1', seg, ctx.hoje) - R.pontosDaSemana(estado, 'p2', seg, ctx.hoje);
+      const aberta = !R.vencedorDaSemana(estado, seg, ctx.hoje);
+      colunas += `<i class="${dif > 0 ? 'p1' : dif < 0 ? 'p2' : 'igual'}${aberta ? ' aberta' : ''}" style="--h:${Math.min(34, Math.max(6, Math.abs(dif) * 2))}px"></i>`;
+    }
+    const rotulo = `Vantagem em cada semana. ${nomes.p1} venceu ${s.p1}, ${nomes.p2} venceu ${s.p2}${s.empates ? `, ${plural(s.empates, 'empate', 'empates')}` : ''}.`;
+    // Competição de mais de um ano: os vãos encolhem para as colunas caberem na largura.
+    return `<div class="temporada" role="img" aria-label="${rotulo}"${quantas > 60 ? ' style="gap:1px"' : ''}>${colunas}</div>
+      <p class="linha mudo pontas"><span>${diaMes(c.inicio)}</span><span>Maceió</span></p>
+      <p class="mudo">Para cima, semana de ${nomes.p1}; para baixo, de ${nomes.p2}. Quanto mais alta a coluna, maior a vantagem. A faixa clara é a semana em jogo.</p>`;
   }
 
   function placar(ctx) {
@@ -251,33 +319,38 @@
     const lados = ['p1', 'p2'];
     const nomes = { p1: esc(nomeDe(estado, 'p1')), p2: esc(nomeDe(estado, 'p2')) };
     const dados = Object.fromEntries(lados.map((x) => [x, { seq: R.sequencia(estado, x, ctx.hoje), dias: R.diasDeTreino(estado, x, ctx.hoje), ...R.medias(estado, x, ctx.hoje) }]));
-    const linha = (rotulo, campo, formato) => {
+    // O melhor valor da linha ganha destaque, menos na duração do sono: dormir mais não é sempre melhor.
+    const linha = (rotulo, campo, formato, destaca = true) => {
       const v = lados.map((x) => dados[x][campo]);
       if (v[0] === null && v[1] === null) return '';
       const iguais = v[0] === v[1] || (v[0] !== null && v[1] !== null && formato(v[0]) === formato(v[1]));
-      const maior = iguais ? -1 : v[0] === null ? 1 : v[1] === null ? 0 : v[0] > v[1] ? 0 : 1;
-      return `<tr><th scope="row">${rotulo}</th>${v.map((n, i) => (n === null ? '<td class="mudo">sem registro</td>' : `<td>${i === maior ? '<b>' : ''}${formato(n)}${i === maior ? '</b>' : ''}</td>`)).join('')}</tr>`;
+      const maior = iguais || !destaca ? -1 : v[0] === null ? 1 : v[1] === null ? 0 : v[0] > v[1] ? 0 : 1;
+      return `<tr><th scope="row">${rotulo}</th>${v.map((n, i) => (n === null ? '<td class="mudo">sem registro</td>' : `<td>${i === maior ? '<b class="melhor">' : ''}${formato(n)}${i === maior ? '</b>' : ''}</td>`)).join('')}</tr>`;
     };
-    const medias = [linha('Água, média da meta', 'agua', (n) => `${n}%`), linha('Sono, média', 'sono', horas), linha('Nota do sono, de 5', 'nota', decimal)].join('');
+    const medias = [linha('Água, média da meta', 'agua', (n) => `${n}%`), linha('Sono, média', 'sono', horas, false), linha('Nota do sono, de 5', 'nota', decimal)].join('');
+    const jogados = R.diasValidos(estado, ctx.hoje).length;
+    // O cabo mede a diferença, não a fatia do total: 142 a 138 não pode parecer empate, nem 3 a 0 uma goleada.
+    const puxa = 50 + Math.max(-25, Math.min(25, p.p1 - p.p2)) * 1.6;
     const emJogo = R.diaVale(estado, ctx.hoje);
     const antesDoInicio = ctx.hoje < c.inicio;
     const acabou = ctx.hoje >= c.viagem;
     const soma = p.p1 + p.p2;
     const vencidas = s.p1 + s.p2 + s.empates
-      ? `<p class="vencidas">${emJogo ? '<span>Semanas vencidas</span>' : ''}<b>${[`${nomes.p1} ${s.p1}`, `${nomes.p2} ${s.p2}`, s.empates ? plural(s.empates, 'empate', 'empates') : ''].filter(Boolean).join(' · ')}</b></p>`
+      ? `<p class="vencidas"><span>Semanas vencidas</span><b>${[`${nomes.p1} ${s.p1}`, `${nomes.p2} ${s.p2}`, s.empates ? plural(s.empates, 'empate', 'empates') : ''].filter(Boolean).join(' · ')}</b></p>`
       : `<p class="mudo">${acabou ? 'Nenhuma semana chegou a fechar.' : 'A primeira semana se decide no domingo à noite.'}</p>`;
     return `<header class="topo"><div class="linha"><h1>Placar</h1><p>${acabou ? 'Resultado final' : antesDoInicio ? `Começa em ${diaMes(c.inicio)}` : `Desde ${diaMes(c.inicio)}`}</p></div>
         <div class="duelo">${lados.map((x) => `<div><p class="quem">${vela(x)}<span>${nomes[x]}</span></p><p class="total">${p[x]}</p></div>`).join('')}</div>
-        <div class="cabo ${soma ? '' : 'zerado'}" aria-hidden="true"><i class="p1" style="flex-grow:${soma ? p.p1 : 1}"></i><i class="p2" style="flex-grow:${soma ? p.p2 : 1}"></i></div>
-        <p class="veredito">${!soma && !acabou ? 'Quem marca o primeiro ponto?' : frasePlacar(estado, p, acabou)}</p></header>${onda}
-      <div class="conteudo placar">
-      <section class="bloco">${emJogo ? semanaAtual(ctx, nomes) : '<h2>Semanas vencidas</h2>'}${vencidas}</section>
+        <div class="cabo" aria-hidden="true"><i class="p1" style="width:${puxa}%"></i><i class="p2"></i><b></b></div>
+        <p class="veredito">${!soma && !acabou ? 'Quem marca o primeiro ponto?' : frasePlacar(estado, p, acabou, ctx.eu, ctx.hoje)}</p></header>${onda}
+      <div class="conteudo placar">${faixaSinc(ctx)}
+      ${emJogo ? `<section class="bloco">${semanaAtual(ctx, nomes)}</section>` : ''}
+      <section class="bloco"><h2>Semana a semana</h2>${temporada(ctx, nomes, s)}${vencidas}</section>
       ${origemDosPontos(estado, ctx.hoje, nomes)}
       ${calendario(ctx, nomes)}
       <section class="bloco"><h2>Ritmo</h2>
-      <table class="ritmo"><thead><tr><td></td><th scope="col">${nomes.p1}</th><th scope="col">${nomes.p2}</th></tr></thead><tbody>
+      <table class="ritmo"><thead><tr><td></td>${lados.map((x) => `<th scope="col"><span class="quem">${vela(x, 18)}${nomes[x]}</span></th>`).join('')}</tr></thead><tbody>
         ${linha('Sequência de treino', 'seq', (n) => plural(n, 'dia', 'dias'))}
-        ${linha('Dias de treino', 'dias', String)}
+        ${linha('Dias de treino', 'dias', (n) => (jogados ? `${n} de ${jogados}` : String(n)))}
         ${medias}</tbody></table>
       ${medias ? '<p class="mudo">As médias usam só os dias preenchidos.</p>' : ''}</section></div>`;
   }
@@ -372,7 +445,7 @@
     const textos = { 'sem-aceite': 'falta o seu aceite', fila: 'na fila: abra o gerador no PC', pronta: 'pronta', mao: 'enviada por você' };
     return `<section class="bloco"><h2>Meta ${lista.map(([a]) => DE_ANGULO[a]).join(' e ')}</h2>
       ${lista.some(([, m]) => m.situacao === 'sem-aceite') ? `<p>O gerador do PC também pode criar estas. Para isso, as suas fotos ${lista.filter(([, m]) => m.situacao === 'sem-aceite').map(([a]) => DE_ANGULO[a]).join(' e ')} vão para o Google, como a de frente.</p>${botao('aceitar-angulos', 'Aceito, pode gerar', 'cheio')}` : ''}
-      ${lista.map(([a, m]) => `<div class="linha andamento"><p><b>${ANGULOS[a]}</b> ${m.situacao === 'falhou' ? esc(m.motivo) : textos[m.situacao]}</p>${m.situacao === 'pronta' ? elo('refazer-angulo', 'Refazer', `data-angulo="${a}"`) : ''}</div>`).join('')}
+      ${lista.map(([a, m]) => `<div class="linha situacao"><p><b>${ANGULOS[a]}</b> ${m.situacao === 'falhou' ? esc(m.motivo) : textos[m.situacao]}</p>${m.situacao === 'pronta' ? elo('refazer-angulo', 'Refazer', `data-angulo="${a}"`) : ''}</div>`).join('')}
       <details><summary>Fazer pelo app do Gemini</summary><p>Mande a foto do antes, a meta de frente e o prompt. Depois, envie aqui a imagem que ele criar.</p>
       ${lista.map(([a, m]) => `<h3>${ANGULOS[a]}</h3>${noGemini(a, m.foto ? 'Trocar a meta' : 'Enviar a meta')}`).join('')}</details></section>`;
   }
@@ -381,8 +454,9 @@
     const { estado, eu } = ctx;
     const c = R.config(estado);
     if (!s.antes) {
-      return `<section class="bloco vazio"><h2>Comece pela foto do antes</h2><p>Corpo inteiro, de frente, com roupa de treino mais justa. A partir dela, o Gemini mostra uma meta possível até ${diaMes(c.viagem)}.</p>
-        ${botao('abrir', 'Tirar a foto do antes', 'cheio', 'data-form="antes"')}</section>`;
+      return `<section class="bloco comeco-corpo"><div class="pose" aria-hidden="true"><svg viewBox="0 0 60 120" width="60" height="120"><circle cx="30" cy="13" r="9"/><path d="M21 26h18q7 0 8 8l3 30h-6l-3-22v24l2 46h-9l-3-40h-2l-3 40h-9l2-46V42l-3 22h-6l3-30q1-8 8-8z"/></svg></div>
+        <div class="vazio"><h2>Comece pela foto do antes</h2><p>Corpo inteiro, de frente, braços soltos, com roupa de treino mais justa. A partir dela, o Gemini mostra uma meta possível até ${diaMes(c.viagem)}.</p>
+        ${botao('abrir', 'Tirar a foto do antes', 'cheio', 'data-form="antes"')}</div></section>`;
     }
     let html = '';
     if (s.naFila) {
@@ -450,7 +524,7 @@
         <div class="dois">${botao('copiar-codigo', 'Copiar código de conexão', 'suave')}${botao('sincronizar', 'Sincronizar agora', 'suave')}</div>
         <p class="mudo">O código dá acesso a tudo, inclusive às fotos. Mande só para a outra pessoa e use no gerador do PC.</p>${elo('desconectar', 'Desconectar este aparelho')}`
       : `<p>Os dados estão só neste aparelho. Conecte a planilha para os dois verem o mesmo placar.</p>${botao('abrir', 'Conectar a planilha', 'cheio', abrir('conectar'))}`;
-    return `${topo('Ajustes')}<div class="conteudo">${faixaFila(ctx)}
+    return `<header class="topo"><div class="linha comeco"><button type="button" class="seta" data-acao="voltar" aria-label="Voltar para Hoje">${icone('antes', 20)}</button><h1>Ajustes</h1></div></header>${onda}<div class="conteudo">${faixaFila(ctx)}
       <h2 class="menor">Você</h2><ul class="lista">
         ${item('Nome', esc(p.nome || ''), 'abrir', abrir('nome'))}
         ${item('Peso', kg ? `${String(kg).replace('.', ',')} kg` : 'informar', 'abrir', abrir('peso'))}
@@ -501,7 +575,8 @@
   /* ---------- formulários (abrem na folha) ---------- */
   const numero = (nome, valor, extra) => `<input name="${nome}" inputmode="decimal" autocomplete="off" required value="${valor == null ? '' : esc(String(valor).replace('.', ','))}" ${extra || ''}>`;
   const fim = (texto) => `<p class="erro" role="alert"></p><button class="btn cheio grande">${texto}</button>`;
-  const lista = (de, ate, passo, atual, texto) => { let h = ''; for (let i = de; i <= ate; i += passo) h += `<option value="${i}" ${i === atual ? 'selected' : ''}>${texto(i)}</option>`; return h; };
+
+  const valeSono = (min) => (min >= R.SONO_MINIMO ? 'vale 1 ponto' : `faltam ${horas(R.SONO_MINIMO - min)} para o ponto`);
 
   const FORMULARIOS = {
     peso: (ctx) => ['Seu peso', `${campo('Peso em kg', numero('kg', R.pesoEm(ctx.estado, ctx.eu, ctx.hoje)), 'Vale a partir de hoje. A meta de água dos dias anteriores não muda.')}${fim('Salvar peso')}`],
@@ -509,10 +584,14 @@
     nome: (ctx) => ['Seu nome', `${campo('Nome', `<input name="nome" required maxlength="20" autocomplete="off" value="${esc(nomeDe(ctx.estado, ctx.eu))}">`)}${fim('Salvar nome')}`],
     objetivo: (ctx) => ['Seu objetivo', `${objetivos((R.vivo(ctx.estado, 'pessoas', ctx.eu) || {}).objetivo)}${fim('Salvar objetivo')}`],
     datas: (ctx) => { const c = R.config(ctx.estado); return ['Datas', `<div class="dois">${campo('Início', `<input name="inicio" type="date" required value="${c.inicio}">`)}${campo('Dia da viagem', `<input name="viagem" type="date" required value="${c.viagem}">`)}</div><p class="mudo">Mudar as datas muda o placar dos dois.</p>${fim('Salvar datas')}`]; },
-    agua: (ctx, dia, r) => ['Água', `<p>${dia === ctx.hoje ? 'Hoje' : 'Ontem'} você já marcou ${litros(r.ml)} L.</p>${campo('Total do dia, em ml', numero('ml', r.ml), 'Corrija o total ou escreva o valor novo.')}${fim('Salvar água')}`],
+    agua: (ctx, dia, r) => ['Quanto você bebeu agora?', `${campo('Quantidade em ml', numero('ml', null, 'placeholder="350"'), `Soma ao que já está marcado ${dia === ctx.hoje ? 'hoje' : 'ontem'}: ${litros(r.ml)} L.`)}${fim('Somar')}${elo('abrir', 'Corrigir o total do dia', 'data-form="agua-total"')}`],
+    'agua-total': (ctx, dia, r) => ['Corrigir a água do dia', `${campo('Total do dia, em ml', numero('ml', r.ml), 'Este valor substitui o que está marcado.')}${fim('Salvar o total')}`],
     sono: (ctx, dia, r) => {
-      const min = r.sono ? r.sono.minutos : 450;
-      return [`Sono, noite até ${diaSemana(dia)}`, `<div class="dois">${campo('Horas', `<select name="horas">${lista(0, 16, 1, Math.floor(min / 60), (i) => `${i} h`)}</select>`)}${campo('Minutos', `<select name="minutos">${lista(0, 55, 5, Math.floor((min % 60) / 5) * 5, (i) => `${i} min`)}</select>`)}</div>
+      // Um controle só, com o tempo grande no meio e, embaixo, se aquilo vale o ponto: nada de lista que parece campo de texto.
+      const min = r.sono ? r.sono.minutos : R.SONO_MINIMO;
+      return [`Sono de ${diaSemana(R.somaDias(dia, -1))} para ${diaSemana(dia)}`, `<div class="carga"><div><b>Quanto você dormiu</b><small id="sono-vale">${valeSono(min)}</small></div>
+          <div class="mexe"><button type="button" data-acao="sono-passo" data-s="-15" aria-label="15 minutos a menos">−</button><output id="sono-tempo">${horas(min)}</output><button type="button" data-acao="sono-passo" data-s="15" aria-label="15 minutos a mais">+</button></div></div>
+        <input type="hidden" name="total" value="${min}">
         <fieldset><legend>Como foi a noite?</legend><div class="notas">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="nota" value="${n}" required ${r.sono && r.sono.nota === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div><p class="linha mudo"><span>péssima</span><span>ótima</span></p></fieldset>
         <p class="mudo">A nota não vale ponto. Pode ser sincero.</p>${fim('Salvar sono')}`];
     },
@@ -560,10 +639,11 @@
   const folha = (titulo, corpo, form) => `<div class="folha-topo"><h2 id="folha-titulo">${esc(titulo)}</h2><button type="button" class="seta" data-acao="fechar" aria-label="Fechar">${icone('fechar', 20)}</button></div>
     ${form ? `<form data-form="${form}" novalidate>${corpo}</form>` : corpo}`;
 
-  const VISTAS = [['hoje', 'Hoje'], ['feed', 'Feed'], ['placar', 'Placar'], ['corpo', 'Corpo'], ['ajustes', 'Ajustes']];
+  /* Ajustes é raro e mora na engrenagem da tela Hoje; a barra fica com o que se usa todo dia. */
+  const VISTAS = [['hoje', 'Hoje'], ['treino', 'Treinos'], ['placar', 'Placar'], ['feed', 'Feed'], ['corpo', 'Corpo']];
   const barra = (vista) => `<nav class="barra" aria-label="Seções">${VISTAS.map(([v, t]) => `<button type="button" data-acao="ir" data-vista="${v}" ${v === vista ? 'aria-current="page"' : ''}><span>${icone(v)}</span>${t}</button>`).join('')}</nav>`;
 
-  const api = { hoje, feed, placar, corpo, ajustes, entrada, barra, folha, FORMULARIOS, OBJETIVOS, NOMES_FOTO, DE_ANGULO, idCorpo, metaDoAngulo, situacaoCorpo, nomeDe, horas, litros, diaExtenso, diaMes, quando, imagem };
+  const api = { hoje, feed, placar, corpo, ajustes, entrada, barra, folha, valeSono, FORMULARIOS, OBJETIVOS, NOMES_FOTO, DE_ANGULO, idCorpo, metaDoAngulo, situacaoCorpo, nomeDe, horas, litros, diaExtenso, diaMes, quando, imagem };
   if (noNode) module.exports = api;
   else raiz.Telas = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -273,3 +273,122 @@ test('o formulário de lado e de costas do antes pede o aceite; o do depois, nã
   assert.doesNotMatch(form('antes'), /name="aceiteGoogle"[^>]*checked/);
   assert.doesNotMatch(form('depois'), /aceiteGoogle/);
 });
+
+/* ---------- revisão de design ---------- */
+const D = require('../desenhos.js');
+
+test('a frase do placar fala com quem lê, e avisa quando um treino alcança', () => {
+  const e = cheio(); // p2 treinou e dormiu hoje: 4 a 0
+  assert.match(T.hoje(ctx(e)), /Bia está 4 pontos à frente</);
+  assert.match(T.hoje(ctx(e, { eu: 'p2' })), /Você está 4 pontos à frente</);
+  delete e.sono[`p2|${HOJE}`];
+  assert.match(T.hoje(ctx(e)), /Bia está 3 pontos à frente\. Um treino empata\./);
+  assert.match(T.placar(ctx(e, { eu: 'p2' })), /class="veredito">Você está 3 pontos à frente</);
+  e.treinos.meu = { id: 'meu', pessoa: 'p1', dia: R.somaDias(HOJE, -1), criadoEm: 1, atividade: 'x', minutos: 1, foto: 'treino-m', atualizadoEm: 1 };
+  e.treinos.dela = { id: 'dela', pessoa: 'p2', dia: R.somaDias(HOJE, -2), criadoEm: 1, atividade: 'x', minutos: 1, foto: 'treino-d', atualizadoEm: 1 };
+  assert.match(T.hoje(ctx(e)), /Bia está 3 pontos à frente\. Um treino empata\./, 'ainda dá para treinar hoje');
+  e.treinos.hoje = { id: 'hoje', pessoa: 'p1', dia: HOJE, criadoEm: 1, atividade: 'x', minutos: 1, foto: 'treino-h', atualizadoEm: 1 };
+  e.treinos.dela2 = { id: 'dela2', pessoa: 'p2', dia: R.somaDias(HOJE, -3), criadoEm: 1, atividade: 'x', minutos: 1, foto: 'treino-e', atualizadoEm: 1 };
+  assert.match(T.hoje(ctx(e)), /Bia está 3 pontos à frente</, 'quem já treinou hoje não lê que um treino empata');
+});
+
+test('a barra de baixo tem Treinos, e Ajustes fica na engrenagem de Hoje', () => {
+  const barra = T.barra('treino');
+  assert.deepEqual([...barra.matchAll(/data-vista="(\w+)"/g)].map((m) => m[1]), ['hoje', 'treino', 'placar', 'feed', 'corpo']);
+  assert.match(barra, /data-vista="treino" aria-current="page"/);
+  assert.match(T.hoje(ctx(cheio())), /class="seta engrenagem" data-acao="ir" data-vista="ajustes" aria-label="Ajustes"/);
+  assert.match(T.ajustes(ctx(cheio())), /data-acao="voltar" aria-label="Voltar para Hoje"/);
+});
+
+test('falha de sincronização aparece em Hoje e no Placar, com caminho para resolver', () => {
+  const e = cheio();
+  const ruim = { conexao: { url: 'x', chave: 'y', ultima: AGORA - 3600000 }, sinc: { situacao: 'erro', problema: 'erro', mensagem: 'm' } };
+  ['hoje', 'placar'].forEach((t) => {
+    assert.match(T[t](ctx(e, ruim)), /class="faixa alerta" data-acao="ir" data-vista="ajustes"/, t);
+    assert.doesNotMatch(T[t](ctx(e)), /faixa alerta/, t);
+    assert.doesNotMatch(T[t](ctx(e, { ...ruim, sinc: { situacao: 'ok', problema: '' } })), /faixa alerta/, t);
+    assert.match(T[t](ctx(e, { ...ruim, sinc: { situacao: 'enviando', problema: 'erro' } })), /faixa alerta/, `${t}: o aviso não some enquanto o app tenta de novo`);
+  });
+  assert.match(T.hoje(ctx(e, ruim)), /class="ponto"/, 'a engrenagem ganha o ponto de alerta');
+  assert.match(T.hoje(ctx(e, { ...ruim, sinc: { situacao: 'offline', problema: 'offline' } })), /Sem internet/);
+});
+
+test('ontem incompleto vira convite no alto; completo, só um link para rever', () => {
+  const e = cheio();
+  const html = T.hoje(ctx(e));
+  assert.match(html, /Ontem ficou em 0 de 5\.<\/b> Fecha hoje à meia-noite\.<\/span><button type="button" class="btn cheio" data-acao="dia" data-dia="2027-03-17">Completar/);
+  assert.ok(html.indexOf('Ontem ficou') < html.indexOf('<h2>Água'), 'o convite vem antes dos registros');
+  const ontem = '2027-03-17';
+  e.treinos.o = { id: 'o', pessoa: 'p1', dia: ontem, criadoEm: 1, atividade: 'Corrida', minutos: 30, foto: 'treino-o', atualizadoEm: 1 };
+  e.agua[`p1|${ontem}`] = { id: `p1|${ontem}`, pessoa: 'p1', dia: ontem, ml: 2800, atualizadoEm: 1 };
+  e.sono[`p1|${ontem}`] = { id: `p1|${ontem}`, pessoa: 'p1', dia: ontem, minutos: 450, nota: 4, atualizadoEm: 1 };
+  assert.doesNotMatch(T.hoje(ctx(e)), /Ontem ficou/);
+  assert.match(T.hoje(ctx(e)), /Rever ontem/);
+  assert.match(T.hoje(ctx(e, { ui: { dia: ontem } })), /Voltar para hoje/);
+  // No dia da viagem hoje não vale mais, mas o último dia ainda aceita registro até a meia-noite.
+  const fim = cheio({ viagem: '2027-03-18' });
+  assert.match(T.hoje(ctx(fim)), /Ontem ficou em 0 de 5\.<\/b>.*data-dia="2027-03-17">Completar/s);
+});
+
+test('água: o quarto botão soma, e corrigir o total é outro formulário', () => {
+  const e = cheio();
+  const r = R.resumoDia(e, 'p1', HOJE);
+  assert.match(T.hoje(ctx(e)), /data-form="agua" aria-label="Somar outra quantidade">\+ outro</);
+  const [titulo, soma] = T.FORMULARIOS.agua(ctx(e), HOJE, r);
+  assert.match(titulo, /bebeu agora/);
+  assert.match(soma, /name="ml"[^>]*value=""/, 'o campo de somar abre vazio');
+  assert.match(soma, /data-form="agua-total"/);
+  const [, total] = T.FORMULARIOS['agua-total'](ctx(e), HOJE, r);
+  assert.match(total, /name="ml"[^>]*value="1800"/);
+  assert.match(total, /substitui/);
+});
+
+test('sono: um controle só, que diz se o tempo vale o ponto', () => {
+  const e = cheio();
+  const [, novo] = T.FORMULARIOS.sono(ctx(e), HOJE, R.resumoDia(e, 'p1', HOJE));
+  assert.match(novo, /name="total" value="420"/);
+  assert.doesNotMatch(novo, /<select/);
+  assert.equal(T.valeSono(420), 'vale 1 ponto');
+  assert.equal(T.valeSono(405), 'faltam 15 min para o ponto');
+  assert.equal(T.valeSono(300), 'faltam 2h para o ponto');
+});
+
+test('regata: empate fica lado a lado, e a distância cresce com a diferença sem sair da tela', () => {
+  const x = (p1, p2, lider) => { const p = D.posicoes({ p1, p2, lider, fracao: 0.5 }); return { frente: p[lider || 'p1'], atras: p[lider === 'p1' ? 'p2' : 'p1'], p }; };
+  const empate = D.posicoes({ p1: 10, p2: 10, lider: null, fracao: 0.5 });
+  assert.equal(empate.p1[0], empate.p2[0], 'mesma distância da praia');
+  assert.notEqual(empate.p1[1], empate.p2[1], 'cada um na sua raia');
+  const dist = (dif) => { const r = x(dif, 0, 'p1'); return r.frente[0] - r.atras[0]; };
+  assert.ok(dist(1) > 0 && dist(1) < dist(5) && dist(5) < dist(25) && dist(25) < dist(100), 'cada ponto a mais afasta');
+  assert.ok(dist(400) <= 118);
+  const virada = D.posicoes({ p1: 3, p2: 9, lider: 'p2', fracao: 0.5 });
+  assert.ok(virada.p2[0] > virada.p1[0] && virada.p2[1] < virada.p1[1], 'quem lidera vai na frente e na raia de cima');
+});
+
+test('cabo mede a diferença: empate no meio, vantagem pequena visível, goleada com teto', () => {
+  const puxa = (html) => Number(html.match(/class="cabo"[^>]*><i class="p1" style="width:([\d.]+)%/)[1]);
+  const e = jogo();
+  assert.equal(puxa(T.placar(ctx(e))), 50);
+  const treino = (p, dia, n) => { e.treinos[`${p}${dia}${n}`] = { id: `${p}${dia}${n}`, pessoa: p, dia, criadoEm: 1, atividade: 'x', minutos: 1, foto: 'treino-x', atualizadoEm: 1 }; };
+  treino('p1', HOJE, 1);
+  assert.equal(puxa(T.placar(ctx(e))), 50 + 3 * 1.6);
+  for (let i = 1; i <= 20; i += 1) treino('p2', R.somaDias(HOJE, -i), i);
+  assert.equal(puxa(T.placar(ctx(e))), 10, 'p2 com 57 pontos de vantagem: o cabo para no teto');
+});
+
+test('placar: semana com três letras, origem sobre o possível, temporada e calendário sem semanas mortas', () => {
+  const e = cheio({ inicio: '2027-03-13' }); // começou no sábado da semana passada
+  const html = T.placar(ctx(e));
+  assert.match(html, /<span>seg<\/span>.*<span>dom<\/span>/s);
+  assert.match(html, /class="agora"><span>qui<\/span>/, 'hoje marcado no cabeçalho');
+  assert.match(html, /3 por dia, 18 possíveis até hoje/);
+  assert.match(html, /class="temporada" role="img"/);
+  const colunas = html.match(/<div class="temporada"[^>]*>(.*?)<\/div>/s)[1];
+  assert.equal((colunas.match(/<i /g) || []).length, 18, 'uma coluna por semana de 13/03 a 09/07');
+  assert.match(colunas, /^<i class="igual" [^>]*><\/i><i class="p2 aberta"/, 'semana fechada sem pontos e semana em jogo de p2');
+  const cal = html.match(/<div class="calendario">(.*?)<\/div>/s)[1];
+  assert.doesNotMatch(cal, /<b>1<\/b>/, 'a semana de 1 a 7 de março, antes do início, não é desenhada');
+  assert.match(cal, /<b>8<\/b>/);
+  assert.match(cal, /<b class="igual" role="img" aria-label="Semana: empate, 0 a 0">0×0<\/b>/);
+  assert.match(cal, /em jogo/);
+});
