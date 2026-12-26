@@ -150,7 +150,8 @@
         const cargas = {};
         feitos.forEach(({ item }) => {
           const e = T.exercicio(item.ex);
-          if (e.carga) cargas[item.ex] = T.cargaAtual({ estado: estado(), eu: eu() }, s, item.ex);
+          const dita = e.carga ? T.cargaDita({ estado: estado(), eu: eu() }, s, item.ex) : null;
+          if (dita !== null) cargas[item.ex] = dita;
         });
         guardar(s, { minutos: Math.round((Date.now() - s.inicio) / 60000), cargas, series: feitos.length });
       }

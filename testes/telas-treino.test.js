@@ -78,4 +78,11 @@ test('carga mostra a da última vez e a do elástico por nome', () => {
   assert.equal(T.textoCarga('elastico', 2), 'médio');
   assert.equal(T.textoCarga('kg', 12.5), '12,5 kg');
   assert.equal(T.relogio(75), '1:15');
+  const c = ctx();
+  const s = sessao({ cargas: { elevacao: 20 } });
+  assert.equal(T.cargaDita(c, s, 'elevacao'), 20);
+  assert.equal(T.cargaDita(c, s, 'supino'), null, 'quem não disse a carga não ganha um zero no histórico');
+  assert.equal(T.cargaAtual(c, s, 'supino'), 0);
+  assert.equal(T.cargaAtual(c, s, 'remada-elastico'), 1);
+  assert.equal(T.cargaAtual(c, s, 'barra-elastico'), 3);
 });

@@ -128,9 +128,15 @@
       <div class="linha">${i ? elo('voltar-passo', 'Voltar um passo') : '<span></span>'}${elo('largar-treino', 'Parar por aqui')}</div></div>`;
   }
 
+  /* O que a pessoa escolheu agora ou usou da última vez; null: nunca disse. */
+  function cargaDita(ctx, s, ex) {
+    return s.cargas[ex] !== undefined ? s.cargas[ex] : P.ultimaCarga(ctx.estado, ctx.eu, ex, s.indice);
+  }
+  /* Sem nada dito, elástico começa no leve; na barra, no forte, que é o que mais ajuda. */
   function cargaAtual(ctx, s, ex) {
-    if (s.cargas[ex] !== undefined) return s.cargas[ex];
-    return P.ultimaCarga(ctx.estado, ctx.eu, ex, s.indice) || 0;
+    const dita = cargaDita(ctx, s, ex);
+    if (dita !== null) return dita;
+    return exercicio(ex).carga === 'elastico' ? (ex === 'barra-elastico' ? 3 : 1) : 0;
   }
   function linhaDaCarga(ctx, s, e) {
     if (!e.carga) return '';
@@ -180,7 +186,7 @@
   }
 
   Telas.treino = treino;
-  const api = { treino, cartao, dentroDoDia, verExercicio, exercicio, cargaAtual, textoCarga, relogio, semanaDe, ELASTICOS };
+  const api = { treino, cartao, dentroDoDia, verExercicio, exercicio, cargaDita, cargaAtual, textoCarga, relogio, semanaDe, ELASTICOS };
   if (noNode) module.exports = api;
   else raiz.TelasTreino = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
