@@ -277,7 +277,7 @@
     }
     let html = '';
     if (s.naFila) {
-      html += `<section class="bloco"><h2>${s.falhou ? 'A meta não saiu' : 'Meta na fila'}</h2><p>${s.falhou ? `${esc(s.falhou)}. Abra o gerador de novo no PC para tentar outra vez.` : 'Falta abrir o gerador no PC. Ele cria a imagem em cerca de um minuto.'}</p>
+      html += `<section class="bloco"><h2>${s.falhou ? 'A meta não saiu' : 'Meta na fila'}</h2><p>${s.falhou ? esc(s.falhou.replace(/\.?$/, '.')) : 'Falta abrir o gerador no PC. Ele cria a imagem em cerca de um minuto.'}</p>
         <details><summary>Fazer pelo app do Gemini</summary><p>Copie o prompt, mande no Gemini junto com a sua foto do antes e envie aqui a imagem que ele criar.</p>
         <div class="dois">${botao('copiar-prompt', 'Copiar prompt', 'suave')}${botao('meta-mao', 'Enviar a meta', 'suave')}</div></details>
         ${elo('abrir', 'Trocar a foto do antes', 'data-form="antes"')}</section>`;
