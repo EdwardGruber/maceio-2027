@@ -258,10 +258,23 @@
     return { antes, depois, pedido, escolha, meta, naFila, falhou: naFila && ultima && ultima.situacao === 'falhou' ? ultima.motivo || 'motivo não informado' : null };
   }
 
+  /* A meta de um ângulo: a enviada à mão vence; senão, a que o gerador fez a partir da meta de frente em vigor. */
+  function metaDoAngulo(estado, p, s, angulo) {
+    const antes = R.vivo(estado, 'corpo', idCorpo(p, 'antes', angulo));
+    const mao = R.vivo(estado, 'corpo', idCorpo(p, 'meta', angulo));
+    if (mao) return { antes, foto: mao.foto, situacao: 'mao' };
+    const feita = s.meta && R.vivo(estado, 'metas', `${s.meta.id}|${angulo}`);
+    const refazer = R.vivo(estado, 'corpo', idCorpo(p, 'refazer', angulo));
+    const foto = feita ? feita.foto : '';
+    if (feita && feita.situacao === 'falhou') return { antes, foto, situacao: 'falhou', motivo: feita.motivo || 'Não saiu. Rode o gerador de novo.' };
+    if (feita && antes && feita.antes === antes.foto && !(refazer && refazer.rejeitada === foto)) return { antes, foto, situacao: 'pronta' };
+    return { antes, foto, situacao: antes && antes.aceiteGoogle !== true ? 'sem-aceite' : 'fila' };
+  }
+
   function fotosDoAngulo(estado, p, s, angulo) {
     if (angulo === 'frente') return { antes: s.antes && s.antes.foto, meta: s.meta && s.meta.foto, depois: s.depois && s.depois.foto };
     const de = (momento) => { const r = R.vivo(estado, 'corpo', idCorpo(p, momento, angulo)); return r && r.foto; };
-    return { antes: de('antes'), meta: de('meta'), depois: de('depois') };
+    return { antes: de('antes'), meta: metaDoAngulo(estado, p, s, angulo).foto, depois: de('depois') };
   }
 
   function comparador(ctx, s, p) {
@@ -299,21 +312,24 @@
     const lista = ['lado', 'costas'].filter(pode);
     if (!lista.length) return '';
     return `<section class="bloco"><h2>${momento === 'antes' ? 'Lado e costas' : 'Depois, de lado e de costas'}</h2>
-      <p>${momento === 'antes' ? 'Opcionais, para comparar com o depois. O gerador do PC não usa estas.' : 'A mesma pose do antes, para comparar.'}</p>
+      <p>${momento === 'antes' ? 'Opcionais, para comparar com o depois. Se você aceitar, o gerador também faz a meta delas.' : 'A mesma pose do antes, para comparar.'}</p>
       <div class="dois">${lista.map((a) => botao('abrir', `${tem(momento, a) ? 'Trocar' : 'Tirar'} ${DE_ANGULO[a]}`, tem(momento, a) ? 'contorno' : 'suave', `data-form="angulo" data-momento="${momento}" data-angulo="${a}"`)).join('')}</div></section>`;
   }
 
   const noGemini = (a, enviar) => `<div class="tres">${botao('salvar-foto', 'Salvar foto', 'suave', `data-angulo="${a}"`)}${botao('copiar-prompt', 'Copiar prompt', 'suave', `data-angulo="${a}"`)}${botao('meta-mao', enviar, 'cheio', `data-angulo="${a}"`)}</div>`;
 
-  /* O gerador do PC só faz a meta de frente. As outras são feitas no app do Gemini, até abrir o depois. */
+  /* As de lado e de costas vêm depois da de frente, até abrir o depois. O gerador só usa a foto de quem aceitou. */
   function metasDosAngulos(ctx, s) {
     const { estado, eu } = ctx;
     if (!s.meta || !s.pedido || R.liberaDepois(estado, ctx.hoje)) return '';
-    const lista = ['lado', 'costas'].filter((a) => R.vivo(estado, 'corpo', idCorpo(eu, 'antes', a)));
+    const lista = ['lado', 'costas'].map((a) => [a, metaDoAngulo(estado, eu, s, a)]).filter(([, m]) => m.antes);
     if (!lista.length) return '';
-    return `<section class="bloco"><h2>Meta ${lista.map((a) => DE_ANGULO[a]).join(' e ')}</h2>
-      <p>No app do Gemini, mande a foto do antes, a meta de frente e o prompt. Depois, envie aqui a imagem que ele criar.</p>
-      ${lista.map((a) => `<h3>${ANGULOS[a]}</h3>${noGemini(a, R.vivo(estado, 'corpo', idCorpo(eu, 'meta', a)) ? 'Trocar a meta' : 'Enviar a meta')}`).join('')}</section>`;
+    const textos = { 'sem-aceite': 'falta o seu aceite', fila: 'na fila: abra o gerador no PC', pronta: 'pronta', mao: 'enviada por você' };
+    return `<section class="bloco"><h2>Meta ${lista.map(([a]) => DE_ANGULO[a]).join(' e ')}</h2>
+      ${lista.some(([, m]) => m.situacao === 'sem-aceite') ? `<p>O gerador do PC também pode criar estas. Para isso, as suas fotos ${lista.filter(([, m]) => m.situacao === 'sem-aceite').map(([a]) => DE_ANGULO[a]).join(' e ')} vão para o Google, como a de frente.</p>${botao('aceitar-angulos', 'Aceito, pode gerar', 'cheio')}` : ''}
+      ${lista.map(([a, m]) => `<div class="linha andamento"><p><b>${ANGULOS[a]}</b> ${m.situacao === 'falhou' ? esc(m.motivo) : textos[m.situacao]}</p>${m.situacao === 'pronta' ? elo('refazer-angulo', 'Refazer', `data-angulo="${a}"`) : ''}</div>`).join('')}
+      <details><summary>Fazer pelo app do Gemini</summary><p>Mande a foto do antes, a meta de frente e o prompt. Depois, envie aqui a imagem que ele criar.</p>
+      ${lista.map(([a, m]) => `<h3>${ANGULOS[a]}</h3>${noGemini(a, m.foto ? 'Trocar a meta' : 'Enviar a meta')}`).join('')}</details></section>`;
   }
 
   function passosDoDono(ctx, s) {
@@ -325,7 +341,7 @@
     }
     let html = '';
     if (s.naFila) {
-      html += `<section class="bloco"><h2>${s.falhou ? 'A meta não saiu' : 'Meta na fila'}</h2><p>${s.falhou ? esc(s.falhou.replace(/\.?$/, '.')) : 'Falta abrir o gerador no PC. Ele cria a imagem em cerca de um minuto.'}</p>
+      html += `<section class="bloco"><h2>${s.falhou ? 'A meta não saiu' : 'Meta na fila'}</h2><p>${s.falhou ? esc(s.falhou.replace(/\.?$/, '.')) : 'Falta abrir o gerador no PC. Cada imagem leva cerca de um minuto.'}</p>
         <details><summary>Fazer pelo app do Gemini</summary><p>Salve a foto, mande no Gemini junto com o prompt e envie aqui a imagem que ele criar.</p>
         ${noGemini('frente', 'Enviar a meta')}</details>
         ${elo('abrir', 'Mudar o que a meta deve mostrar', 'data-form="outra-meta"')}<br>${elo('abrir', 'Trocar a foto de frente', 'data-form="antes"')}</section>`;
@@ -467,7 +483,7 @@
         ${campo('Legenda (opcional)', `<input name="legenda" maxlength="140" autocomplete="off" value="${esc(v.legenda || '')}">`)}${fim(t && t.id ? 'Salvar treino' : 'Postar treino')}
         ${t && t.id ? elo('excluir-treino', 'Excluir treino', `data-id="${esc(t.id)}"`) : ''}`];
     },
-    angulo: (ctx, dia, r, t, previa, f) => [`${NOMES_FOTO[f.momento]}, ${DE_ANGULO[f.angulo]}`, `<ul class="dicas"><li>${f.angulo === 'lado' ? 'De perfil, olhando para a frente, sempre o mesmo lado' : 'De costas, pés na mesma posição da foto de frente'}</li><li>Braços soltos, sem encolher a barriga</li><li>A mesma roupa, o mesmo lugar e a mesma distância</li></ul><p class="erro" role="alert"></p>
+    angulo: (ctx, dia, r, t, previa, f) => [`${NOMES_FOTO[f.momento]}, ${DE_ANGULO[f.angulo]}`, `<ul class="dicas"><li>${f.angulo === 'lado' ? 'De perfil, olhando para a frente, sempre o mesmo lado' : 'De costas, pés na mesma posição da foto de frente'}</li><li>Braços soltos, sem encolher a barriga</li><li>A mesma roupa, o mesmo lugar e a mesma distância</li></ul>${f.momento === 'antes' ? `<label class="aceite"><input type="checkbox" name="aceiteGoogle" ${(R.vivo(ctx.estado, 'corpo', idCorpo(ctx.eu, 'antes', f.angulo)) || {}).aceiteGoogle === true ? 'checked' : ''}><span>Aceito que esta foto também vá para o Google, para o gerador criar a meta deste ângulo. Sem marcar, ela serve só para comparar.</span></label>` : ''}<p class="erro" role="alert"></p>
         <div class="dois"><button class="btn cheio" value="camera">${icone('camera', 20)}Câmera</button><button class="btn contorno" value="galeria">Galeria</button></div>`],
     antes: (ctx) => {
       const p = R.vivo(ctx.estado, 'pessoas', ctx.eu) || {};
@@ -502,7 +518,7 @@
   const VISTAS = [['hoje', 'Hoje'], ['feed', 'Feed'], ['placar', 'Placar'], ['corpo', 'Corpo'], ['ajustes', 'Ajustes']];
   const barra = (vista) => `<nav class="barra" aria-label="Seções">${VISTAS.map(([v, t]) => `<button type="button" data-acao="ir" data-vista="${v}" ${v === vista ? 'aria-current="page"' : ''}><span>${icone(v)}</span>${t}</button>`).join('')}</nav>`;
 
-  const api = { hoje, feed, placar, corpo, ajustes, entrada, barra, folha, FORMULARIOS, OBJETIVOS, NOMES_FOTO, DE_ANGULO, idCorpo, situacaoCorpo, nomeDe, horas, litros, diaExtenso, diaMes, quando, imagem };
+  const api = { hoje, feed, placar, corpo, ajustes, entrada, barra, folha, FORMULARIOS, OBJETIVOS, NOMES_FOTO, DE_ANGULO, idCorpo, metaDoAngulo, situacaoCorpo, nomeDe, horas, litros, diaExtenso, diaMes, quando, imagem };
   if (noNode) module.exports = api;
   else raiz.Telas = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

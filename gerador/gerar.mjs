@@ -8,10 +8,12 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import Prompt from '../prompt.js';
+import Regras from '../regras.js';
 import Sincronia from '../sincronia.js';
 
 const MODELO = 'gemini-4-neon-low';
 const NOME_DA_FOTO = 'foto.jpg';
+const NOME_DA_GUIA = 'guia.jpg';
 const TEMPO_MAXIMO = 180000;
 const TEMPO_DA_PLANILHA = 120000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -56,6 +58,30 @@ export function filaDe(estado) {
     .filter((p) => !escolheu.has(p.pessoa) && !prontas.has(p.id));
 }
 
+/* Lado e costas, só depois da meta de frente que vale para a pessoa: a aceita ou, sem aceite, a do último pedido.
+   A foto só entra com `aceiteGoogle`: quando ela foi tirada, o app podia ter dito que não iria para o Gemini. */
+export function filaDeAngulos(estado, hoje = Regras.hojeLocal()) {
+  const completo = { ...Regras.estadoNovo(), ...estado };
+  if (!Regras.config(completo) || Regras.liberaDepois(completo, hoje)) return [];
+  const vivo = (colecao, id) => Regras.vivo(completo, colecao, id);
+  return ['p1', 'p2'].flatMap((pessoa) => {
+    const escolha = vivo('escolhas', pessoa);
+    const ultimo = vivos(completo, 'pedidos').filter((p) => p.pessoa === pessoa).sort((a, b) => b.criadoEm - a.criadoEm)[0];
+    const pedido = escolha ? vivo('pedidos', escolha.meta) : ultimo;
+    const frente = pedido && vivo('metas', pedido.id);
+    if (!frente || frente.situacao !== 'pronta') return [];
+    return ['lado', 'costas'].flatMap((angulo) => {
+      const antes = vivo('corpo', `${pessoa}|antes|${angulo}`);
+      if (!antes || antes.aceiteGoogle !== true || vivo('corpo', `${pessoa}|meta|${angulo}`)) return [];
+      const id = `${pedido.id}|${angulo}`;
+      const feita = vivo('metas', id);
+      const refazer = vivo('corpo', `${pessoa}|refazer|${angulo}`);
+      const vale = feita && feita.situacao === 'pronta' && feita.antes === antes.foto && !(refazer && refazer.rejeitada === feita.foto);
+      return vale ? [] : [{ id, pessoa, angulo, foto: antes.foto, guia: frente.foto, pedido, velha: feita && feita.foto }];
+    });
+  });
+}
+
 /* ---------- agy ---------- */
 
 export function acharAgy({ ambiente = process.env, existe = fs.existsSync, windows = process.platform === 'win32' } = {}) {
@@ -66,8 +92,10 @@ export function acharAgy({ ambiente = process.env, existe = fs.existsSync, windo
   return pastas.map((p) => path.join(p, windows ? 'agy.exe' : 'agy')).find((caminho) => existe(caminho)) || null;
 }
 
-const instrucaoPara = (prompt) => [
-  `Call your built-in image generation tool exactly once, passing the file ${NOME_DA_FOTO} (in the current folder) as the reference/input image. ImageName: meta.`,
+const instrucaoPara = (prompt, comGuia) => [
+  comGuia
+    ? `Call your built-in image generation tool exactly once, passing two files from the current folder as reference/input images, in this order: ${NOME_DA_FOTO} (the photo to edit) and ${NOME_DA_GUIA} (second image, a front view used only as a guide for the body). If the tool takes a single image, pass only ${NOME_DA_FOTO}. ImageName: meta.`
+    : `Call your built-in image generation tool exactly once, passing the file ${NOME_DA_FOTO} (in the current folder) as the reference/input image. ImageName: meta.`,
   'Do not run terminal commands and do not copy files. After the tool returns, reply only with OK; if the tool fails, reply with its exact error message.',
   'The adult in the photo asked for this picture of themselves. Give the tool the image prompt below complete and word for word, in Portuguese.',
   'The body must change visibly, as the prompt describes: a near copy of the reference photo is a failed result.',
@@ -224,16 +252,17 @@ function imagemMaisRecente(pastaDaConversa) {
 
 /* Gera a meta a partir da foto de antes. Com sucesso ou com falha, não deixa cópia da foto nem da
    imagem no PC: apaga a pasta de trabalho e o que o agy guardou desta conversa. */
-export async function gerarImagem({ foto, prompt, executar = executarAgy, pastaCerebro = CEREBRO, tempoMaximo = TEMPO_MAXIMO, avisar = () => {} }) {
+export async function gerarImagem({ foto, guia, prompt, executar = executarAgy, pastaCerebro = CEREBRO, tempoMaximo = TEMPO_MAXIMO, avisar = () => {} }) {
   const jaExistiam = new Set(listar(pastaCerebro));
   const pasta = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'metas-')));
   let conversa = null;
   let rodou = true;
   try {
     fs.writeFileSync(path.join(pasta, NOME_DA_FOTO), foto);
+    if (guia) fs.writeFileSync(path.join(pasta, NOME_DA_GUIA), guia);
     let saida;
     try {
-      saida = await executar({ pasta, instrucao: instrucaoPara(prompt), tempoMaximo });
+      saida = await executar({ pasta, instrucao: instrucaoPara(prompt, !!guia), tempoMaximo });
     } catch (erro) {
       rodou = !(erro && (erro.code === 'ENOENT' || erro.motivo === MOTIVOS.semAgy));
       if (rodou) conversa = conversaDe(null, pasta, pastaCerebro, jaExistiam);
@@ -242,8 +271,11 @@ export async function gerarImagem({ foto, prompt, executar = executarAgy, pastaC
     conversa = conversaDe(saida, pasta, pastaCerebro, jaExistiam);
     // Interrompido no meio, o arquivo pode estar pela metade: não aproveita.
     const imagem = conversa && !saida.esgotou && imagemMaisRecente(path.join(pastaCerebro, conversa));
-    // "SUCCESS" sem arquivo, ou a própria foto de volta, não é meta.
-    if (!imagem || imagem.equals(foto)) throw new Falha('agy', motivoDaFalha(saida, registroDaConversa(pastaCerebro, conversa, jaExistiam)));
+    // "SUCCESS" sem arquivo, ou uma das fotos enviadas de volta, não é meta.
+    if (!imagem || imagem.equals(foto) || (guia && imagem.equals(guia))) {
+      const motivo = motivoDaFalha(saida, registroDaConversa(pastaCerebro, conversa, jaExistiam));
+      throw new Falha(motivo.startsWith(MOTIVOS.semCota) ? 'cota' : 'agy', motivo);
+    }
     return imagem;
   } finally {
     if (!apagar(pasta)) avisar(`Não consegui apagar a pasta temporária ${pasta}. Apague à mão.`);
@@ -271,61 +303,90 @@ function nomeDe(estado, pessoa) {
 }
 
 /* Lê tudo, gera o que está na fila e grava o resultado de cada pedido em `metas`. Nunca escreve em
-   outra coleção. Só a chave recusada interrompe; qualquer outra falha fica anotada e segue para o próximo. */
-export async function rodar({ url, chave, buscar = fetch, gerar = gerarImagem, registrar = console.log }) {
+   outra coleção. A chave recusada interrompe tudo, e a cota esgotada deixa o resto para outra hora;
+   qualquer outra falha fica anotada e segue para o próximo. */
+export async function rodar({ url, chave, buscar = fetch, gerar = gerarImagem, registrar = console.log, hoje = Regras.hojeLocal() }) {
   const planilha = (corpo) => chamar({ url, chave, buscar }, corpo);
   registrar('Lendo a fila na planilha...');
   const { registros, seq } = await planilha({ desde: 0, mudancas: [] });
   const estado = {};
   (registros || []).forEach((r) => { (estado[r.colecao] = estado[r.colecao] || {})[r.id] = r.dados; });
+  estado.metas = estado.metas || {};
 
-  const fila = filaDe(estado);
-  const resumo = { fila: fila.length, prontas: 0, falhas: 0 };
-  if (!fila.length) {
-    registrar('Nenhum pedido de meta na fila.');
-    return resumo;
-  }
-  registrar(fila.length === 1 ? '1 pedido na fila.' : `${fila.length} pedidos na fila.`);
+  const baixar = async (id) => {
+    const lidas = await planilha({ acao: 'foto.ler', ids: [id], tamanho: 'cheia' });
+    const dados = lidas.fotos && lidas.fotos[id];
+    if (typeof dados !== 'string' || !dados) throw new Falha('foto', MOTIVOS.semFoto);
+    return Buffer.from(dados, 'base64');
+  };
 
-  for (const [i, pedido] of fila.entries()) {
-    const quem = `[${i + 1}/${fila.length}] ${nomeDe(estado, pedido.pessoa)}`;
+  /* Uma imagem, do começo ao fim. Devolve o código da falha, ou null se deu certo. */
+  async function fazer({ id, pessoa, foto, guia, velha, prompt, nome, extra = {} }, posicao) {
+    const quem = `[${posicao}] ${nomeDe(estado, pessoa)}, ${nome}`;
     // Tem de vencer o que já existe para este pedido, mesmo se o relógio do PC estiver atrasado.
-    let ultimo = ((estado.metas || {})[pedido.id] || {}).atualizadoEm || 0;
-    const gravar = (campos) => {
+    let ultimo = (estado.metas[id] || {}).atualizadoEm || 0;
+    const gravar = async (campos) => {
       ultimo = Math.max(Date.now(), ultimo + 1);
-      const dados = { id: pedido.id, atualizadoEm: ultimo, pessoa: pedido.pessoa, origem: 'gerador', ...campos };
-      return planilha({ desde: seq || 0, mudancas: [{ colecao: 'metas', id: dados.id, atualizadoEm: ultimo, excluido: false, dados }] });
+      const dados = { id, atualizadoEm: ultimo, pessoa, origem: 'gerador', ...extra, ...campos };
+      await planilha({ desde: seq || 0, mudancas: [{ colecao: 'metas', id, atualizadoEm: ultimo, excluido: false, dados }] });
+      return dados;
     };
     let enviada = null;
     try {
       registrar(`${quem}: baixando a foto de antes...`);
-      const lidas = await planilha({ acao: 'foto.ler', ids: [pedido.foto], tamanho: 'cheia' });
-      const antes = lidas.fotos && lidas.fotos[pedido.foto];
-      if (typeof antes !== 'string' || !antes) throw new Falha('foto', MOTIVOS.semFoto);
+      const antes = await baixar(foto);
+      const frente = guia ? await baixar(guia) : undefined;
       registrar(`${quem}: gerando a meta (leva perto de um minuto)...`);
-      const imagem = await gerar({ foto: Buffer.from(antes, 'base64'), prompt: Prompt.montar(pedido), avisar: registrar });
+      const imagem = await gerar({ foto: antes, guia: frente, prompt, avisar: registrar });
       registrar(`${quem}: enviando a meta ao app...`);
       const idDaFoto = 'meta-' + randomBytes(12).toString('hex');
       await planilha({ acao: 'foto.gravar', id: idDaFoto, dados: imagem.toString('base64') });
       enviada = idDaFoto;
-      await gravar({ situacao: 'pronta', foto: idDaFoto, motivo: '' });
-      resumo.prontas += 1;
+      estado.metas[id] = await gravar({ situacao: 'pronta', foto: idDaFoto, motivo: '' });
       registrar(`${quem}: pronta. Já aparece no app.`);
     } catch (erro) {
       if (erro && erro.codigo === 'chave') throw erro;
       const motivo = (erro && erro.motivo) || MOTIVOS.inesperado;
-      resumo.falhas += 1;
       registrar(`${quem}: falhou. ${motivo}`);
       try {
-        await gravar({ situacao: 'falhou', foto: '', motivo });
+        await gravar({ situacao: 'falhou', foto: velha || '', motivo });
         // A imagem subiu, mas a meta não foi gravada: sem registro que aponte para ela, não serve a ninguém.
         if (enviada) await planilha({ acao: 'foto.apagar', ids: [enviada] });
       } catch (outro) {
         if (outro && outro.codigo === 'chave') throw outro;
         registrar(`${quem}: não deu para avisar o app desta falha.`);
       }
+      return (erro && erro.codigo) || 'falha';
+    }
+    // A imagem refeita já vale; se a antiga não sair do Drive agora, só ocupa espaço.
+    if (velha) await planilha({ acao: 'foto.apagar', ids: [velha] }).catch(() => {});
+    return null;
+  }
+
+  const resumo = { fila: 0, prontas: 0, falhas: 0 };
+  let semCota = false;
+  async function fazerTodas(lista) {
+    resumo.fila += lista.length;
+    for (const [i, item] of lista.entries()) {
+      if (semCota) return;
+      const falha = await fazer(item, `${i + 1}/${lista.length}`);
+      if (falha) resumo.falhas += 1;
+      else resumo.prontas += 1;
+      semCota = falha === 'cota';
     }
   }
+
+  await fazerTodas(filaDe(estado).map((p) => ({ id: p.id, pessoa: p.pessoa, foto: p.foto, prompt: Prompt.montar(p), nome: 'de frente' })));
+  // Só agora: a meta de frente que acabou de sair é a guia das outras.
+  await fazerTodas(filaDeAngulos(estado, hoje).map((x) => ({
+    ...x, prompt: Prompt.montar({ ...x.pedido, angulo: x.angulo }), nome: `de ${x.angulo}`, extra: { angulo: x.angulo, antes: x.foto },
+  })));
+
+  if (!resumo.fila) {
+    registrar('Nenhum pedido de meta na fila.');
+    return resumo;
+  }
+  if (semCota) registrar('A cota acabou: o que falta continua na fila para a próxima vez.');
   registrar(`Fim: ${resumo.prontas} ${resumo.prontas === 1 ? 'meta pronta' : 'metas prontas'}`
     + (resumo.falhas ? `, ${resumo.falhas} com falha. O motivo aparece no app; rode de novo para tentar outra vez.` : '.'));
   return resumo;

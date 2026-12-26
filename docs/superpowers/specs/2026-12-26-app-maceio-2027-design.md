@@ -122,7 +122,7 @@ A pessoa marca um ou mais: emagrecer, ganhar massa, definir, melhorar a postura.
 
 ## Ângulos (acrescentado em 2026-12-26)
 
-Além da frente, cada pessoa pode tirar o antes e o depois de lado e de costas. São opcionais. O gerador faz só a meta de frente. A de lado e a de costas são opcionais, feitas pela pessoa no app do Gemini, com o prompt do ângulo e a meta de frente como guia, e podem ser enviadas ou trocadas até abrir o depois, mesmo com a de frente já aceita. Lado e costas do antes entram até abrir o depois. Só a frente libera a votação.
+Além da frente, cada pessoa pode tirar o antes e o depois de lado e de costas. São opcionais. O gerador faz a meta de frente e, só das fotos com aceite próprio (`aceiteGoogle`), a de lado e a de costas, com a de frente como guia. A enviada à mão vence a do gerador. Tudo isso vale até abrir o depois, mesmo com a de frente já aceita. Cota esgotada interrompe a rodada, e o resto continua na fila. Lado e costas do antes entram até abrir o depois. Só a frente libera a votação.
 
 ## Final
 

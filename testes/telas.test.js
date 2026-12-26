@@ -234,3 +234,42 @@ test('na aba de lado, compara antes, meta e depois daquele lado; a outra pessoa 
   assert.match(daOutra, /data-foto="meta-lado-p1"/);
   assert.doesNotMatch(daOutra, /data-acao="(meta-mao|salvar-foto|copiar-prompt)"/);
 });
+
+/* ---------- metas de lado e de costas feitas pelo gerador ---------- */
+const noLado = (e, extra = {}) => meu(e, { ...extra, ui: { angulo: 'lado', comparar: 'antes-meta' } });
+const comLado = (aceite) => { const e = comMeta(); foto(e, 'p1', 'antes', 'lado'); if (aceite) e.corpo['p1|antes|lado'].aceiteGoogle = true; return e; };
+const metaLado = (e, extra = {}) => { e.metas['p1|5|lado'] = { id: 'p1|5|lado', pessoa: 'p1', angulo: 'lado', situacao: 'pronta', foto: 'gerada-lado', antes: 'antes-lado-p1', atualizadoEm: 1, ...extra }; };
+
+test('sem aceite, o app pede; com aceite, diz que está na fila', () => {
+  assert.match(meu(comLado(false)), /data-acao="aceitar-angulos"/);
+  const html = meu(comLado(true));
+  assert.doesNotMatch(html, /data-acao="aceitar-angulos"/);
+  assert.match(html, /na fila/);
+});
+
+test('a meta feita pelo gerador aparece no ângulo dela, e dá para mandar refazer', () => {
+  const e = comLado(true);
+  metaLado(e);
+  assert.match(noLado(e), /data-foto="gerada-lado"/);
+  assert.match(noLado(e), /data-acao="refazer-angulo" data-angulo="lado"/);
+  e.corpo['p1|refazer|lado'] = { id: 'p1|refazer|lado', pessoa: 'p1', momento: 'refazer', angulo: 'lado', rejeitada: 'gerada-lado', atualizadoEm: 1 };
+  assert.match(noLado(e), /na fila/);
+  assert.match(noLado(e), /data-foto="gerada-lado"/, 'a antiga fica até a nova chegar');
+});
+
+test('falha do gerador num ângulo mostra o motivo, e a imagem enviada à mão vence a do gerador', () => {
+  const e = comLado(true);
+  metaLado(e, { situacao: 'falhou', foto: '', motivo: 'A cota <b> acabou.' });
+  assert.match(meu(e), /A cota &lt;b&gt; acabou\./);
+  metaLado(e);
+  foto(e, 'p1', 'meta', 'lado');
+  assert.match(noLado(e), /data-foto="meta-lado-p1"/);
+  assert.doesNotMatch(noLado(e), /gerada-lado/);
+});
+
+test('o formulário de lado e de costas do antes pede o aceite; o do depois, não', () => {
+  const form = (momento) => T.FORMULARIOS.angulo(ctx(comFrente()), HOJE, null, null, '', { momento, angulo: 'lado' })[1];
+  assert.match(form('antes'), /name="aceiteGoogle"/);
+  assert.doesNotMatch(form('antes'), /name="aceiteGoogle"[^>]*checked/);
+  assert.doesNotMatch(form('depois'), /aceiteGoogle/);
+});

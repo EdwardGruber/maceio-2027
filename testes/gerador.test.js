@@ -303,7 +303,7 @@ test('agy: procura primeiro na pasta de instalação, depois no PATH', async () 
 /* ---------- a planilha de mentira ---------- */
 
 function planilhaFalsa({ registros = [], fotos = {}, chave = 'chave-de-teste-0123456789' } = {}) {
-  const p = { chave, registros: registros.map((r) => ({ ...r })), fotos: { ...fotos }, pedidos: [], seq: registros.length };
+  const p = { chave, registros: registros.map((r) => ({ ...r })), fotos: { ...fotos }, pedidos: [], apagadas: [], gravados: [], seq: registros.length };
   p.buscar = async (url, opcoes) => {
     assert.equal(url, 'https://script.google.com/macros/s/teste/exec');
     assert.equal(opcoes.method, 'POST');
@@ -323,7 +323,9 @@ function planilhaFalsa({ registros = [], fotos = {}, chave = 'chave-de-teste-012
       p.fotos[corpo.id] = corpo.dados;
       return responder({ ok: true, id: corpo.id });
     }
+    if (corpo.acao === 'foto.apagar') { p.apagadas.push(...corpo.ids); return responder({ ok: true }); }
     if (corpo.acao) return responder({ ok: false, erro: 'pedido' });
+    p.gravados.push(...(corpo.mudancas || []));
     (corpo.mudancas || []).forEach((m) => {
       const i = p.registros.findIndex((r) => r.colecao === m.colecao && r.id === m.id);
       if (i >= 0 && p.registros[i].atualizadoEm >= m.atualizadoEm) return;
@@ -495,6 +497,135 @@ test('rodar: fila vazia não gera nada', async () => {
   assert.deepEqual(resumo, { fila: 0, prontas: 0, falhas: 0 });
   assert.equal(planilha.pedidos.length, 1);
   assert.ok(linhas.some((l) => /[Nn]enhum pedido/.test(l)));
+});
+
+/* ---------- lado e costas ---------- */
+
+const HOJE = '2027-03-18';
+const lado = (pessoa, angulo, extra = {}) => ({ id: `${pessoa}|antes|${angulo}`, atualizadoEm: 5, pessoa, momento: 'antes', angulo, foto: `antes-${angulo}-${pessoa}`, aceiteGoogle: true, ...extra });
+const jogoTeste = { jogo: { id: 'jogo', inicio: '2027-01-04', viagem: '2027-07-10', atualizadoEm: 1 } };
+const prontaDe = (id, extra = {}) => ({ id, atualizadoEm: 9, pessoa: id.slice(0, 2), situacao: 'pronta', foto: 'meta-frente-' + id.slice(0, 2), ...extra });
+const comLados = (extra = {}) => estadoCom({
+  config: jogoTeste, pedidos: porId(pedido('p1', 100)), metas: porId(prontaDe('p1|100')),
+  corpo: porId(lado('p1', 'lado'), lado('p1', 'costas')), ...extra,
+});
+
+test('ângulos: entram depois da meta de frente, com a foto do ângulo e a meta de frente como guia', async () => {
+  const { filaDeAngulos } = await carregar();
+  const fila = filaDeAngulos(comLados(), HOJE);
+  assert.deepEqual(fila.map((x) => [x.id, x.angulo, x.foto, x.guia, x.pessoa]), [
+    ['p1|100|lado', 'lado', 'antes-lado-p1', 'meta-frente-p1', 'p1'],
+    ['p1|100|costas', 'costas', 'antes-costas-p1', 'meta-frente-p1', 'p1'],
+  ]);
+  assert.equal(fila[0].pedido.objetivo, 'definir');
+  assert.deepEqual(filaDeAngulos(comLados({ metas: {} }), HOJE), []);
+  assert.deepEqual(filaDeAngulos(comLados({ metas: porId({ ...prontaDe('p1|100'), situacao: 'falhou' }) }), HOJE), []);
+});
+
+test('ângulos: foto sem aceite para o Google nunca entra na fila', async () => {
+  const { filaDeAngulos } = await carregar();
+  const semAceite = [{ aceiteGoogle: undefined }, { aceiteGoogle: false }, { aceiteGoogle: 'sim' }, { aceiteGoogle: undefined, aceite: true }];
+  semAceite.forEach((extra) => assert.deepEqual(filaDeAngulos(comLados({ corpo: porId(lado('p1', 'lado', extra)) }), HOJE), [], JSON.stringify(extra)));
+});
+
+test('ângulos: com a frente aceita, segue a meta aceita; com pedido novo de frente em aberto, espera', async () => {
+  const { filaDeAngulos } = await carregar();
+  const dois = { pedidos: porId(pedido('p1', 100), pedido('p1', 200)) };
+  assert.deepEqual(filaDeAngulos(comLados(dois), HOJE), []);
+  const aceita = comLados({ ...dois, escolhas: porId({ id: 'p1', pessoa: 'p1', meta: 'p1|100' }) });
+  assert.deepEqual(filaDeAngulos(aceita, HOJE).map((x) => x.id), ['p1|100|lado', 'p1|100|costas']);
+});
+
+test('ângulos: não refaz o que está pronto nem o que a pessoa enviou à mão', async () => {
+  const { filaDeAngulos } = await carregar();
+  const feito = prontaDe('p1|100|lado', { foto: 'meta-lado-1', antes: 'antes-lado-p1', angulo: 'lado' });
+  const ids = (e) => filaDeAngulos(e, HOJE).map((x) => x.angulo);
+  const metas = porId(prontaDe('p1|100'), feito);
+  assert.deepEqual(ids(comLados({ metas })), ['costas']);
+  const aMao = { id: 'p1|meta|costas', pessoa: 'p1', momento: 'meta', angulo: 'costas', foto: 'meta-mao' };
+  assert.deepEqual(ids(comLados({ metas, corpo: porId(lado('p1', 'lado'), lado('p1', 'costas'), aMao) })), []);
+  // Foto do antes trocada, ou pedido para refazer aquela imagem: volta para a fila.
+  assert.deepEqual(ids(comLados({ metas, corpo: porId(lado('p1', 'lado', { foto: 'antes-lado-novo' })) })), ['lado']);
+  const refazer = (foto) => ({ id: 'p1|refazer|lado', pessoa: 'p1', momento: 'refazer', angulo: 'lado', rejeitada: foto });
+  assert.deepEqual(ids(comLados({ metas, corpo: porId(lado('p1', 'lado'), refazer('meta-lado-1')) })), ['lado']);
+  assert.deepEqual(ids(comLados({ metas, corpo: porId(lado('p1', 'lado'), refazer('meta-lado-0')) })), []);
+});
+
+test('ângulos: não gera depois que o depois abre', async () => {
+  const { filaDeAngulos } = await carregar();
+  assert.equal(filaDeAngulos(comLados(), '2027-07-02').length, 2);
+  assert.equal(filaDeAngulos(comLados(), '2027-07-03').length, 0);
+});
+
+test('imagem: com guia, vão duas fotos com nomes neutros, e a instrução diz qual é qual', async (t) => {
+  const { gerarImagem } = await carregar();
+  const casa = casaFalsa(t);
+  const chamadas = [];
+  await gerarImagem({ foto: FOTO, guia: JPEG('guia'), prompt: 'p', executar: agyFalso(casa, { chamadas }), pastaCerebro: casa.cerebro });
+  assert.deepEqual(chamadas[0].arquivos, ['foto.jpg', 'guia.jpg']);
+  assert.match(chamadas[0].instrucao, /foto\.jpg/);
+  assert.match(chamadas[0].instrucao, /guia\.jpg/);
+  assert.ok(!fs.existsSync(chamadas[0].pasta));
+  // A guia de volta não é meta nova.
+  const outra = casaFalsa(t);
+  await assert.rejects(gerarImagem({ foto: FOTO, guia: JPEG('guia'), prompt: 'p', executar: agyFalso(outra, { imagens: [['meta_1.jpg', JPEG('guia'), 1]] }), pastaCerebro: outra.cerebro }));
+});
+
+const registrosDosLados = () => {
+  const e = comLados();
+  return ['config', 'pedidos', 'corpo'].flatMap((c) => Object.values(e[c]).map((d) => remoto(c, d)));
+};
+const fotosDosLados = () => ({ 'antes-p1-100': FOTO.toString('base64'), 'antes-lado-p1': JPEG('lado').toString('base64'), 'antes-costas-p1': JPEG('costas').toString('base64') });
+
+test('rodar: numa vez só saem frente, lado e costas, e a frente recém-feita guia as outras', async () => {
+  const { rodar } = await carregar();
+  const planilha = planilhaFalsa({ registros: registrosDosLados(), fotos: fotosDosLados() });
+  const pedidos = [];
+  let n = 0;
+  const gerar = async (o) => { pedidos.push(o); n += 1; return JPEG('meta' + n); };
+  const resumo = await rodar({ url: URL_TESTE, chave: planilha.chave, buscar: planilha.buscar, gerar, registrar: () => {}, hoje: HOJE });
+  assert.deepEqual(resumo, { fila: 3, prontas: 3, falhas: 0 });
+  assert.equal(pedidos[0].guia, undefined);
+  assert.ok(pedidos[1].foto.equals(JPEG('lado')) && pedidos[1].guia.equals(JPEG('meta1')));
+  assert.match(pedidos[1].prompt, /de lado/);
+  assert.ok(pedidos[2].foto.equals(JPEG('costas')) && pedidos[2].guia.equals(JPEG('meta1')));
+  assert.match(pedidos[2].prompt, /de costas/);
+  const metas = planilha.gravados.filter((m) => m.colecao === 'metas').map((m) => m.dados);
+  assert.deepEqual(metas.map((m) => [m.id, m.situacao, m.angulo, m.antes]), [
+    ['p1|100', 'pronta', undefined, undefined], ['p1|100|lado', 'pronta', 'lado', 'antes-lado-p1'], ['p1|100|costas', 'pronta', 'costas', 'antes-costas-p1'],
+  ]);
+});
+
+test('rodar: se a frente falha, os ângulos esperam; se a cota acaba, para na hora', async () => {
+  const { rodar } = await carregar();
+  const planilha = planilhaFalsa({ registros: registrosDosLados(), fotos: fotosDosLados() });
+  let vezes = 0;
+  const base = { url: URL_TESTE, chave: planilha.chave, buscar: planilha.buscar, registrar: () => {}, hoje: HOJE };
+  await rodar({ ...base, gerar: async () => { vezes += 1; throw Object.assign(new Error('x'), { motivo: 'recusou' }); } });
+  assert.equal(vezes, 1);
+  vezes = 0;
+  const outra = planilhaFalsa({ registros: registrosDosLados(), fotos: fotosDosLados() });
+  await rodar({ ...base, chave: outra.chave, buscar: outra.buscar, gerar: async () => { vezes += 1; if (vezes === 1) return JPEG('m'); throw Object.assign(new Error('x'), { codigo: 'cota', motivo: 'A cota acabou.' }); } });
+  assert.equal(vezes, 2, 'costas nem tenta: a cota já tinha acabado no lado');
+});
+
+test('rodar: ao refazer um ângulo, a imagem antiga sai do Drive só depois da nova pronta', async () => {
+  const { rodar } = await carregar();
+  const registros = [...registrosDosLados(),
+    remoto('metas', prontaDe('p1|100')), remoto('metas', prontaDe('p1|100|costas', { antes: 'antes-costas-p1', foto: 'meta-costas-1' })),
+    remoto('metas', prontaDe('p1|100|lado', { antes: 'antes-lado-p1', foto: 'meta-lado-1' })),
+    remoto('corpo', { id: 'p1|refazer|lado', atualizadoEm: 9, pessoa: 'p1', rejeitada: 'meta-lado-1' })];
+  const fotos = { ...fotosDosLados(), 'meta-frente-p1': JPEG('f').toString('base64'), 'meta-lado-1': JPEG('velha').toString('base64') };
+  const planilha = planilhaFalsa({ registros, fotos });
+  const resumo = await rodar({ url: URL_TESTE, chave: planilha.chave, buscar: planilha.buscar, registrar: () => {}, hoje: HOJE, gerar: async () => JPEG('nova') });
+  assert.deepEqual(resumo, { fila: 1, prontas: 1, falhas: 0 });
+  assert.deepEqual(planilha.apagadas, ['meta-lado-1']);
+
+  const falha = planilhaFalsa({ registros, fotos });
+  await rodar({ url: URL_TESTE, chave: falha.chave, buscar: falha.buscar, registrar: () => {}, hoje: HOJE, gerar: async () => { throw Object.assign(new Error('x'), { motivo: 'recusou' }); } });
+  assert.equal(falha.meta('p1|100|lado').situacao, 'falhou');
+  assert.equal(falha.meta('p1|100|lado').foto, 'meta-lado-1', 'se refazer falha, a antiga continua no app');
+  assert.deepEqual(falha.apagadas, []);
 });
 
 /* ---------- código de conexão e local.json ---------- */

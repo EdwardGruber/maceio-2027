@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const R = Regras;
-  const VERSAO = '1.3';
+  const VERSAO = '1.4';
   const CHAVE = 'maceio2027:v1';
   const ID_BACKUP = 'maceio-2027';
   const LIMITE_AGUA = 10000;
@@ -241,7 +241,7 @@
       gravar('pessoas', { ...banco.estado.pessoas[eu], altura: f.altura, objetivo: f.objetivo });
       if (R.pesoEm(banco.estado, eu, hoje()) !== f.kg) gravarPeso(f.kg);
     }
-    gravar('corpo', { id, pessoa: eu, momento, angulo, foto, criadoEm: Date.now(), aceite: true });
+    gravar('corpo', { id, pessoa: eu, momento, angulo, foto, criadoEm: Date.now(), aceite: true, ...(momento === 'antes' && angulo !== 'frente' ? { aceiteGoogle: f.aceiteGoogle === true } : {}) });
     if (paraMeta) pedirMeta(foto, f.observacao);
     fecharFolha();
     ui.corpoDe = eu;
@@ -385,6 +385,22 @@
           avisar(`Meta ${Telas.DE_ANGULO[angulo]} guardada.`);
           if (velha) Fotos.apagar([velha.foto]).catch(() => {});
         } catch (e) { avisar(textoDoErroDeFoto(e)); }
+      });
+    },
+    'aceitar-angulos': () => {
+      ['lado', 'costas'].forEach((a) => {
+        const r = R.vivo(banco.estado, 'corpo', Telas.idCorpo(banco.eu, 'antes', a));
+        if (r && r.aceiteGoogle !== true) gravar('corpo', { ...r, aceiteGoogle: true });
+      });
+      concluir();
+      avisar('Na fila. Agora é só abrir o gerador no PC.');
+    },
+    'refazer-angulo': (el) => {
+      const { angulo } = el.dataset;
+      confirmar(`Refazer a meta ${Telas.DE_ANGULO[angulo]}?`, 'O gerador cria outra na próxima vez que for aberto no PC. Até lá, esta continua aqui.', 'Refazer', () => {
+        const { foto } = Telas.metaDoAngulo(banco.estado, banco.eu, minhaSituacao(), angulo);
+        gravar('corpo', { id: Telas.idCorpo(banco.eu, 'refazer', angulo), pessoa: banco.eu, momento: 'refazer', angulo, rejeitada: foto });
+        concluir();
       });
     },
     'aceitar-meta': () => confirmar('Aceitar esta meta?', 'Ela fica fixa até o fim da competição.', 'Aceitar', () => {
@@ -541,7 +557,7 @@
       escolherFoto(origem, mostrarPreviaCorpo);
     },
     depois: (d, origem) => { form.origem = origem; escolherFoto(origem, mostrarPreviaCorpo); },
-    angulo: (d, origem) => ENVIOS.depois(d, origem),
+    angulo: (d, origem) => { form.aceiteGoogle = !!d.aceiteGoogle; ENVIOS.depois(d, origem); },
     'outra-meta': (d) => {
       if (!d.objetivo) throw new Error('Marque pelo menos um objetivo.');
       const { antes } = minhaSituacao();

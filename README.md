@@ -16,7 +16,7 @@ Uma competição para duas pessoas até a viagem: treino com foto, água e sono 
 
 Cada dia pode ser preenchido ou corrigido até o fim do dia seguinte. Contam os dias do início até a véspera da viagem. No empate, vence quem tem mais dias de treino. O título das fotos é votado pelos dois e não soma no placar.
 
-No Corpo, a foto de frente vira a meta feita pelo Gemini. As de lado e de costas são opcionais, servem para comparar antes e depois, e o gerador não as usa. Se quiser a meta delas também, o app tem o prompt de cada ângulo para usar no app do Gemini e o botão para enviar a imagem de volta.
+No Corpo, a foto de frente vira a meta feita pelo Gemini. As de lado e de costas são opcionais, servem para comparar antes e depois. Se a pessoa aceitar que elas também vão para o Google, o gerador faz a meta dos três ângulos, usando a de frente como guia. Também dá para fazer pelo app do Gemini e enviar a imagem.
 
 ## Instalar
 
@@ -50,7 +50,7 @@ Precisa do [Node](https://nodejs.org) 20 ou mais novo e do Antigravity CLI (`agy
 
 1. Baixe este repositório no PC.
 2. Abra `gerador/Gerar metas.cmd` com dois cliques. Na primeira vez, cole o código de conexão.
-3. Ele gera a meta de cada foto do antes que estiver na fila, em cerca de um minuto cada, e devolve ao app.
+3. Ele gera a meta de frente de cada pessoa e, para quem aceitou, a de lado e a de costas. Leva cerca de um minuto por imagem e devolve tudo ao app.
 
 As imagens usam a cota da sua conta no Antigravity. Nos testes, ela acabou depois de cerca de dez imagens e voltou em algumas horas; o gerador avisa quando isso acontece, e o pedido continua na fila.
 
