@@ -69,7 +69,28 @@
       return `<section class="bloco vazio"><h2>${marcada ? `Começa em ${Telas.diaExtenso(marcada)}` : 'Quando você começa?'}</h2><p>As duas primeiras semanas são mais leves. Escolha uma segunda-feira para contar a partir dela.</p>
         ${botao('comecar-plano', ctx.hoje === seg ? 'Começar hoje' : 'Começar nesta semana', 'cheio', `data-dia="${seg}"`)}${botao('comecar-plano', `Começar em ${Telas.diaMes(proxima)}`, 'suave', `data-dia="${proxima}"`)}</section>${lista(ctx, plano, 1, true)}${detalhes(plano)}`;
     }
-    return `<p class="faixa">${esc(P.faseDe(plano, semana))}</p>${lista(ctx, plano, semana, false)}${detalhes(plano)}${elo('mudar-inicio', 'Mudar a data de início')}`;
+    return `<p class="faixa">${esc(P.faseDe(plano, semana))}</p>${lista(ctx, plano, semana, false)}${corpoDaSemana(ctx, plano, semana)}${detalhes(plano)}${elo('mudar-inicio', 'Mudar a data de início')}`;
+  }
+
+  /* O manequim em pé, de frente e de costas, com os músculos que os treinos do plano já trabalharam desde segunda:
+     vermelho em quem teve exercício próprio, rosado em quem só ajudou, como na tela de cada exercício. Treino só com foto, fora do plano, não diz que músculo usou. */
+  function corpoDaSemana(ctx, plano, semana) {
+    const m = P.musculosDaSemana(ctx.estado, ctx.eu, ctx.hoje, semana, (id) => B.EXERCICIOS[id]);
+    const n = P.ordemDosMusculos(m.feitos);
+    // O lado do quadril não tem desenho próprio: pinta o glúteo.
+    const tons = (nomes) => Object.fromEntries(nomes.map((k) => [k === 'gluteoMedio' ? 'gluteo' : k, true]));
+    const corpo = B.corpoInteiro(plano.boneco, { forca: tons(n.direto), ajuda: tons(n.apoio) });
+    const nomes = (lista, texto) => lista.filter((k) => MUSCULOS[k]).map(texto || ((k) => MUSCULOS[k])).join(', ');
+    // Na lista, as séries dizem quem trabalhou mais: a cor só separa quem teve exercício próprio de quem ajudou.
+    const direto = nomes(n.direto, (k) => `${MUSCULOS[k]} ${m.feitos[k].direto}`);
+    const apoio = nomes(n.apoio);
+    const faltam = nomes(m.faltam);
+    const falado = direto ? `Séries por músculo: ${direto}.${apoio ? ` Ajudaram: ${apoio}.` : ''}` : 'Ainda nenhum músculo pintado nesta semana.';
+    return `<section class="bloco corpo-semana"><h2>Corpo da semana</h2>
+      <p class="mudo">${direto ? 'O que os treinos do plano já trabalharam desde segunda.' : 'Os músculos se pintam conforme você faz os treinos do plano.'}</p>
+      <div class="mapa-corpo"><svg role="img" aria-label="Manequim de frente e de costas. ${falado}" viewBox="${corpo.caixa}">${corpo.svg}</svg>
+        <p class="mudo" aria-hidden="true"><span>Frente</span><span>Costas</span></p></div>
+      <p class="musculos">${direto ? `<span><i class="forca"></i><b>Séries por músculo:</b> ${direto}</span>` : ''}${apoio ? `<span><i class="ajuda"></i><b>Ajudaram:</b> ${apoio}</span>` : ''}${faltam ? `<span><i class="falta"></i><b>Ainda vêm:</b> ${faltam}</span>` : ''}</p></section>`;
   }
 
   function lista(ctx, plano, semana, sóLer) {

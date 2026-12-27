@@ -101,6 +101,18 @@
     return r;
   }
 
+  /* A última semana com resultado que não muda mais: a de antes desta, ou esta mesma quando a viagem a encerra no meio.
+     Fechada não basta: o último dia ainda aceita correção até o fim do dia seguinte, e o vencedor pode virar. Por isso
+     a semana só entra aqui a partir de terça. Vazio também uma semana depois da última: é só o que dá para festejar. */
+  function semanaDecidida(estado, hoje) {
+    const c = config(estado);
+    if (!c) return null;
+    const atual = segundaDe(hoje);
+    const ultimoDia = (s) => [somaDias(s, 6), somaDias(c.viagem, -1)].sort()[0];
+    const seg = [atual, somaDias(atual, -7)].find((s) => vencedorDaSemana(estado, s, hoje) && !podeEditar(estado, ultimoDia(s), hoje));
+    return seg ? { seg, vencedor: vencedorDaSemana(estado, seg, hoje), p1: pontosDaSemana(estado, 'p1', seg, hoje), p2: pontosDaSemana(estado, 'p2', seg, hoje) } : null;
+  }
+
   function sequencia(estado, pessoa, hoje) {
     const treinou = (d) => diaVale(estado, d) && resumoDia(estado, pessoa, d).treinou;
     let d = treinou(hoje) ? hoje : somaDias(hoje, -1);
@@ -138,7 +150,7 @@
   const api = {
     COLECOES, PONTOS, PONTOS_DO_DIA, SONO_MINIMO, estadoNovo, vivos, vivo, outra,
     hojeLocal, somaDias, diasEntre, segundaDe, config, diaVale, podeEditar, faltam, liberaDepois,
-    pesoEm, metaAgua, resumoDia, diasValidos, total, diasDeTreino, pontosDaSemana, origem, vencedorDaSemana, semanas, sequencia, medias, placar, resultadoDosVotos,
+    pesoEm, metaAgua, resumoDia, diasValidos, total, diasDeTreino, pontosDaSemana, origem, vencedorDaSemana, semanaDecidida, semanas, sequencia, medias, placar, resultadoDosVotos,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Regras = api;

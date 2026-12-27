@@ -59,3 +59,24 @@ test('de lado, ossos têm sempre o mesmo comprimento e as mãos e os pés ficam 
     }
   });
 });
+
+test('manequim em pé, de frente e de costas: pinta o que foi pedido e não quebra', () => {
+  ['ela', 'ele'].forEach((quem) => {
+    const limpo = B.corpoInteiro(quem, {});
+    assert.match(limpo.caixa, /^-?\d+ -?\d+ \d+ \d+$/);
+    assert.ok(limpo.svg.length > 2000 && !/NaN|undefined|null|Infinity/.test(limpo.svg), quem);
+    assert.ok(!limpo.svg.includes(B.pecas.COR.forca) && !limpo.svg.includes(B.pecas.COR.ajuda), 'sem nada pedido, tudo cinza');
+    const [, , largura, altura] = limpo.caixa.split(' ').map(Number);
+    const pintado = B.corpoInteiro(quem, { forca: { gluteo: true, peitoral: true }, ajuda: { panturrilha: true } });
+    assert.ok(!/NaN|undefined|null|Infinity/.test(pintado.svg), quem);
+    assert.equal(pintado.svg.split(`fill="${B.pecas.COR.forca}"`).length - 1, 4, 'dois lados do peitoral na frente e do glúteo atrás');
+    assert.ok(pintado.svg.includes(B.pecas.COR.ajuda));
+    // Nenhum ponto do desenho cai fora da caixa.
+    const pares = [...pintado.svg.matchAll(/(?:[MLC]|^|\s)(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)(?= |[LCAz"])/g)];
+    assert.ok(pares.length > 100);
+    pares.forEach(([, x, y]) => assert.ok(+x >= -2 && +x <= largura + 2 && +y >= -2 && +y <= altura + 2, `${quem}: ${x},${y}`));
+    const bolas = [...pintado.svg.matchAll(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/g)];
+    assert.ok(bolas.length >= 6, 'cabeças, ombros e glúteos');
+    bolas.forEach(([, x, y, r]) => assert.ok(+x - r >= -2 && +x + +r <= largura + 2 && +y - r >= -2 && +y + +r <= altura + 2, `${quem}: círculo em ${x},${y}`));
+  });
+});

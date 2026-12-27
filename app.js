@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const R = Regras;
-  const VERSAO = '1.8';
+  const VERSAO = '1.9';
   const CHAVE = 'maceio2027:v1';
   const ID_BACKUP = 'maceio-2027';
   const LIMITE_AGUA = 10000;
@@ -42,14 +42,49 @@
     banco.pendentes[colecao + '|' + reg.id] = 1;
   }
 
-  function concluir() {
+  /* `marcou`: a pessoa acabou de registrar treino, água ou sono. Só assim pode haver festa do dia: o que chega
+     pronto da planilha, de um backup ou ao entrar no jogo não é feito de agora. */
+  function concluir(marcou) {
+    const festa = marcou === true ? festaDoDia() : null;
     salvar();
     desenhar();
     agendarSinc();
+    if (festa) soltarFesta(festa);
+  }
+
+  /* ---------- festa ---------- */
+  /* O que já foi festejado fica no aparelho: desfazer e refazer não repete a festa do mesmo dia. */
+  const festas = () => { banco.festas = banco.festas || { dias: [], semana: '' }; return banco.festas; };
+  // Enfeite não pode custar um registro: se a festa falhar, o que a pessoa marcou é salvo do mesmo jeito.
+  const soltarFesta = (o) => { try { Festa.soltar(o); } catch (e) { /* segue sem festa */ } };
+  let cheiosNaTela = []; // dias completos no último desenho: o que já chegou completo (de outro aparelho, de antes) não é novidade
+  const diasCheios = () => (temJogo() ? [hoje(), R.somaDias(hoje(), -1)] : [])
+    .filter((d) => R.podeEditar(banco.estado, d, hoje()) && R.resumoDia(banco.estado, banco.eu, d).pontos === R.PONTOS_DO_DIA);
+  /* Se a marcação de agora fechou os 5 pontos de um dia, devolve a festa e anota o dia como festejado. */
+  function festaDoDia() {
+    const f = festas();
+    const novos = diasCheios().filter((d) => !cheiosNaTela.includes(d) && !f.dias.includes(d));
+    if (!novos.length) return null;
+    f.dias = [...f.dias, ...novos].slice(-4);
+    return { titulo: 'Dia completo!', linha: `${novos.includes(hoje()) ? 'Hoje' : 'Ontem'} valeu ${R.PONTOS_DO_DIA} de ${R.PONTOS_DO_DIA}.`, pessoa: banco.eu };
+  }
+  /* A última semana decidida, uma vez só e só para quem venceu. Vem depois de a planilha responder, para a conta
+     incluir os pontos da outra pessoa, e só de terça em diante, quando o domingo não aceita mais correção.
+     Com a folha aberta, fica para a próxima vez. */
+  function festejarSemana() {
+    try {
+      if (!temJogo() || folha.open || document.visibilityState !== 'visible') return;
+      const s = R.semanaDecidida(banco.estado, hoje());
+      const f = festas();
+      if (!s || s.vencedor !== banco.eu || f.semana === s.seg) return;
+      f.semana = s.seg;
+      salvar();
+      soltarFesta({ titulo: 'A semana é sua!', linha: `Você fechou em ${s[banco.eu]} a ${s[R.outra(banco.eu)]}.`, pessoa: banco.eu });
+    } catch (e) { /* enfeite: uma falha aqui não pode parecer erro de sincronização */ }
   }
 
   /* ---------- tela ---------- */
-  const ui = { vista: 'hoje', dia: null, mes: hoje().slice(0, 7), corpoDe: null, angulo: 'frente', comparar: 'antes-meta', corte: 50, feedAte: 20, passo: 'inicio', redesenhar: false };
+  const ui = { vista: 'hoje', dia: null, diaPlacar: null, mes: hoje().slice(0, 7), corpoDe: null, angulo: 'frente', comparar: 'antes-meta', corte: 50, feedAte: 20, passo: 'inicio', redesenhar: false };
   let fila = new Set();
   let pedidoInstalar = null;
   let diaDesenhado = hoje();
@@ -67,6 +102,7 @@
     const foco = ativo && app.contains(ativo) ? [...ativo.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '';
     ui.redesenhar = false;
     diaDesenhado = hoje();
+    cheiosNaTela = diasCheios();
     app.innerHTML = temJogo() ? Telas[ui.vista](contexto()) : Telas.entrada(contexto());
     $('#barra').innerHTML = temJogo() ? Telas.barra(ui.vista) : '';
     animar(app);
@@ -98,6 +134,7 @@
     ui.deDentro = trocarEndereco && vista === 'ajustes';
     ui.vista = vista;
     ui.dia = null;
+    ui.diaPlacar = null;
     if (vista === 'placar') ui.mes = mesInicial();
     if (trocarEndereco && location.hash !== '#' + vista) history.pushState(null, '', '#' + vista);
     desenhar();
@@ -278,7 +315,7 @@
   function mudarAgua(dia, total, texto) {
     const antes = R.resumoDia(banco.estado, banco.eu, dia);
     marcarAgua(dia, total);
-    concluir();
+    concluir(true);
     const bateu = !antes.aguaOk && R.resumoDia(banco.estado, banco.eu, dia).aguaOk;
     avisar(bateu ? 'Meta de água batida, 1 ponto.' : texto, () => {
       if (R.podeEditar(banco.estado, dia, hoje())) { marcarAgua(dia, antes.ml); concluir(); }
@@ -363,7 +400,20 @@
       const [a, m] = ui.mes.split('-').map(Number);
       const d = new Date(Date.UTC(a, m - 1 + Number(el.dataset.passo), 1));
       ui.mes = d.toISOString().slice(0, 7);
+      ui.diaPlacar = null;
       desenhar();
+    },
+    /* Tocar num dia do calendário abre o que cada um fez nele; tocar de novo, ou no X, fecha. */
+    'dia-placar': (el) => {
+      const antes = ui.diaPlacar;
+      const dia = el.dataset.dia || null;
+      ui.diaPlacar = dia === antes ? null : dia;
+      desenhar();
+      const aberto = $('#dia-aberto');
+      const botao = $(`.calendario [data-dia="${ui.diaPlacar || antes}"]`);
+      // O X some junto com o quadro: o foco fica no dia, aberto ou recém-fechado.
+      if (botao) botao.focus({ preventScroll: true });
+      if (aberto) aberto.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     },
 
     angulo: (el) => { ui.angulo = el.dataset.angulo; desenhar(); },
@@ -531,7 +581,7 @@
     return { inicio: d.inicio, viagem: d.viagem };
   }
   const minhaPessoa = (campos) => gravar('pessoas', { ...banco.estado.pessoas[banco.eu], id: banco.eu, ...campos });
-  const fecharE = (fazer) => { fazer(); fecharFolha(); concluir(); };
+  const fecharE = (fazer, marcou) => { fazer(); fecharFolha(); concluir(marcou); };
 
   const ENVIOS = {
     peso: (d) => { const kg = lerPeso(d.kg); fecharE(() => gravarPeso(kg)); },
@@ -560,7 +610,7 @@
       if (!minutos) throw new Error('Escolha quantas horas dormiu.');
       if (!d.nota) throw new Error('Dê uma nota de 1 a 5 para a noite.');
       const dia = diaEditavel(form.dia);
-      if (dia) fecharE(() => gravar('sono', { id: `${banco.eu}|${dia}`, pessoa: banco.eu, dia, minutos, nota: Number(d.nota) }));
+      if (dia) fecharE(() => gravar('sono', { id: `${banco.eu}|${dia}`, pessoa: banco.eu, dia, minutos, nota: Number(d.nota) }), true);
     },
     treino: async (d) => {
       const f = form;
@@ -584,7 +634,7 @@
         throw new Error(textoDoErroDeFoto(e));
       }
       const primeiro = !R.resumoDia(banco.estado, banco.eu, dia).treinou;
-      fecharE(() => gravar('treinos', { id: `${banco.eu}|${dia}|${foto.slice(-10)}`, pessoa: banco.eu, dia, criadoEm: Date.now(), foto, ...campos }));
+      fecharE(() => gravar('treinos', { id: `${banco.eu}|${dia}|${foto.slice(-10)}`, pessoa: banco.eu, dia, criadoEm: Date.now(), foto, ...campos }), true);
       if (f.prefeito) { treino.fotoPostada(); irPara('hoje'); }
       avisar(primeiro ? 'Treino postado, 3 pontos.' : 'Treino postado. O dia já valia os 3 pontos.');
     },
@@ -761,6 +811,7 @@
       if (mudou) desenharSePossivel();
       await Fotos.trocar();
       sinc.situacao = 'ok';
+      festejarSemana();
     } catch (e) {
       sinc.situacao = navigator.onLine === false ? 'offline' : 'erro';
       sinc.mensagem = mensagemSinc(e);
@@ -777,6 +828,7 @@
     if (diaDesenhado === hoje()) return;
     if (ui.dia && !R.podeEditar(banco.estado, ui.dia, hoje())) ui.dia = null;
     desenharSePossivel();
+    if (!banco.sinc) festejarSemana();
   }
   setInterval(() => {
     if (document.visibilityState !== 'visible') return;
@@ -809,4 +861,5 @@
   desenhar();
   Fotos.naFila().then((ids) => { if (ids.length) { fila = new Set(ids); desenharSePossivel(); } }).catch(() => {});
   agendarSinc(0);
+  if (!banco.sinc) festejarSemana();
 })();

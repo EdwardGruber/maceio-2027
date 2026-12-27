@@ -413,3 +413,52 @@ test('placar: semana com três letras, origem sobre o possível, temporada e cal
   assert.match(cal, /<b class="igual" role="img" aria-label="Semana: empate, 0 a 0">0×0<\/b>/);
   assert.match(cal, /em jogo/);
 });
+
+/* ---------- o dia que abre no calendário ---------- */
+const calendarioDe = (html) => html.match(/<div class="calendario">(.*?)<\/div>/s)[1];
+
+test('calendário: dia jogado é botão; dia que ainda vem, não', () => {
+  const html = T.placar(ctx(cheio()));
+  const cal = calendarioDe(html);
+  assert.match(cal, /<button type="button" class="dia agora passou\s*" data-acao="dia-placar" data-dia="2027-03-18" aria-pressed="false" aria-label="Dia 18: só Bia treinou"><b>18<\/b>/);
+  assert.match(cal, /<button [^>]*data-dia="2027-03-01"/);
+  assert.doesNotMatch(cal, /data-dia="2027-03-19"/, 'amanhã não abre');
+  assert.equal((cal.match(/data-acao="dia-placar"/g) || []).length, 18);
+  assert.match(html, /Toque num dia para ver os pontos/);
+  assert.doesNotMatch(html, /id="dia-aberto"/, 'nada aberto antes do toque');
+});
+
+test('calendário: o dia aberto mostra os pontos dos dois, sem os litros da outra pessoa', () => {
+  const e = cheio();
+  e.sono[`p1|${HOJE}`] = { id: `p1|${HOJE}`, pessoa: 'p1', dia: HOJE, minutos: 390, nota: 2, atualizadoEm: 1 };
+  const html = T.placar(ctx(e, { ui: { diaPlacar: HOJE } }));
+  assert.match(calendarioDe(html), /data-dia="2027-03-18" aria-pressed="true"/);
+  const aberto = html.match(/<div class="dia-aberto" id="dia-aberto">(.*?)<\/div>\s*<\/section>/s)[1];
+  assert.match(aberto, /<h3>Quinta, 18 de março<\/h3>/);
+  assert.match(aberto, /data-acao="dia-placar" data-fechar="1" aria-label="Fechar o dia"/);
+  const linha = (rotulo) => [...aberto.match(new RegExp(`<tr><th scope="row">${rotulo}.*?</tr>`, 's'))[0].matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map((m) => m[1].replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, '').trim());
+  assert.deepEqual(linha('Pontos'), ['0 de 5', '4 de 5']);
+  assert.deepEqual(linha('Treino'), ['sem treino', 'Corrida, 42 min']);
+  assert.deepEqual(linha('Água'), ['1,8 de 2,8 L', '62% da meta'], 'os litros são só de quem olha');
+  assert.deepEqual(linha('Sono'), ['6h30, nota 2', '8h, nota 4']);
+  assert.equal((aberto.match(/class="selo"/g) || []).length, 2, 'selo só no que valeu ponto: treino e sono de Bia');
+  assert.ok(!/1,35 ?L|1350|2,15|61,7|undefined|NaN|null/.test(html));
+  // Do outro lado, os litros trocam de dono.
+  const dela = T.placar(ctx(e, { eu: 'p2', ui: { diaPlacar: HOJE } }));
+  assert.match(dela, /1,35 de 2,15 L/);
+  assert.ok(!/1,8 de|2,8 L/.test(dela));
+});
+
+test('calendário: dia sem nada, sem peso, de outro mês ou fora da competição', () => {
+  const e = jogo();
+  const vazio = T.placar(ctx(e, { ui: { diaPlacar: '2027-03-10' } }));
+  assert.match(vazio, /<h3>Quarta, 10 de março<\/h3>/);
+  assert.match(vazio, /sem treino.*nada marcado.*sem registro/s);
+  assert.ok(!/undefined|NaN|null/.test(vazio));
+  assert.doesNotMatch(T.placar(ctx(e, { ui: { diaPlacar: '2027-02-10' } })), /id="dia-aberto"/, 'o dia de outro mês não fica aberto');
+  assert.doesNotMatch(T.placar(ctx(e, { ui: { diaPlacar: '2027-03-25' } })), /id="dia-aberto"/, 'dia que ainda não chegou');
+  const semPeso = cheio();
+  semPeso.pesos = {};
+  const html = T.placar(ctx(semPeso, { ui: { diaPlacar: HOJE } }));
+  assert.match(html, /1,8 L.*sem meta/s);
+});

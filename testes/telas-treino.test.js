@@ -185,3 +185,36 @@ test('o palco tem pausa e câmera lenta fora do desenho; na corrida, só a câme
   assert.match(T.treino(ctx({ sessao: sessao(), pausado: true })), /aria-pressed="true">Continuar</);
   assert.doesNotMatch(T.treino(ctx({ sessao: sessao({ indice: 2, somado: 0, rodando: false }) })), /data-acao="pausar"/);
 });
+
+/* ---------- corpo da semana ---------- */
+
+test('corpo da semana: manequim cinza antes do primeiro treino, com o que a semana ainda vai trabalhar', () => {
+  const html = limpo(T.treino(ctx()), 'mapa vazio');
+  const mapa = html.match(/<section class="bloco corpo-semana">(.*?)<\/section>/s)[1];
+  assert.match(mapa, /<h2>Corpo da semana<\/h2>/);
+  assert.match(mapa, /<svg role="img" aria-label="[^"]*nenhum músculo pintado[^"]*" viewBox="[\d -]+"/);
+  assert.ok(!mapa.includes('#E8402F') && !mapa.includes('#F2937A'), 'nada pintado');
+  assert.doesNotMatch(mapa, /Séries por músculo|Ajudaram/);
+  assert.match(mapa, /<b>Ainda vêm:<\/b> glúteo, costas, coxa da frente, panturrilha/, 'elevação, barra e corrida, na ordem em que vêm na semana');
+  assert.ok(!T.treino(ctx({ estado: estado(true, '') })).includes('corpo-semana'), 'sem data de início, não há semana para mostrar');
+});
+
+test('corpo da semana: vermelho em quem teve exercício próprio, com as séries, e rosado em quem ajudou', () => {
+  // Dia 0, semana 3: 3 séries de elevação (glúteo; ajuda do posterior) e de um exercício sem desenho.
+  const html = limpo(T.treino(ctx({ estado: comSessao({ dia: '2027-01-18', indice: 0, series: 6, nome: 'Glúteo <i>' }) })), 'mapa com treino');
+  const mapa = html.match(/<section class="bloco corpo-semana">(.*?)<\/section>/s)[1];
+  assert.match(mapa, /<b>Séries por músculo:<\/b> glúteo 3<\/span>/);
+  assert.match(mapa, /<b>Ajudaram:<\/b> posterior da coxa<\/span>/);
+  assert.match(mapa, /<b>Ainda vêm:<\/b> costas, coxa da frente, panturrilha/, 'o glúteo já saiu da lista');
+  assert.match(mapa, /aria-label="[^"]*Séries por músculo: glúteo 3\. Ajudaram: posterior da coxa\./);
+  assert.ok(mapa.includes('fill="#E8402F"') && mapa.includes('fill="#F2937A"'));
+});
+
+test('corpo da semana: o lado do quadril pinta o glúteo, e semana completa não promete mais nada', () => {
+  const e = comSessao({ dia: '2027-01-18', indice: 0, series: 6, nome: 'Quadril' });
+  e.planos.p1.dias = [{ semana: 1, nome: 'Quadril', blocos: [{ series: 3, descanso: 60, itens: [{ ex: 'abducao-elastico', reps: '15' }] }] }];
+  const mapa = T.treino(ctx({ estado: e })).match(/<section class="bloco corpo-semana">(.*?)<\/section>/s)[1];
+  assert.match(mapa, /<b>Séries por músculo:<\/b> lado do quadril 3<\/span>/);
+  assert.ok(mapa.includes('fill="#E8402F"'), 'o glúteo do desenho fica vermelho');
+  assert.doesNotMatch(mapa, /Ainda vêm/);
+});

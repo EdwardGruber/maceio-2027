@@ -312,6 +312,14 @@
     return contorno(bola(centro, L.cabeca, COR.pele)) + rabo;
   }
 
+  /* Manequim em pé, de frente e de costas, lado a lado: para pintar músculos fora de um exercício.
+     `tons` = { forca, ajuda }, como num exercício. Devolve a caixa do desenho e o SVG de dentro, sem chão. */
+  function corpoInteiro(quem, tons) {
+    const t = tons || {};
+    const de = (x, deFrente) => deCostas({ quem, deFrente, forca: t.forca, ajuda: t.ajuda, pose: () => ({ quadril: [x, 134], mao: [x + 37, 140], pernas: 109 }) }, 0).svg;
+    return { caixa: '0 0 250 268', svg: de(64, true) + de(186, false) };
+  }
+
   /* ---------- aparelhos ---------- */
   const anilha = (c, r) => `${bola(c, r, COR.ferro)}<circle cx="${n(c[0])}" cy="${n(c[1])}" r="${r - 6}" fill="none" stroke="${COR.ferro2}" stroke-width="3"/>`;
   /* Banco visto de topo: a quina de cima à direita fica em [x, y]. */
@@ -345,7 +353,7 @@
   const desenhar = (ex, p, v, quem) => chao(ex.chao) + quadro(ex, p, v, quem).svg;
   /* Para os arquivos de exercícios montarem aparelhos e casos especiais. */
   const pecas = { contorno, borda, tom, ventre, risco, traco, bracoSolto, troncoDeCostas, pernaDeCostas, bracoDeCostas, cabecaDeCostas, L, COR, COSTAS, n, rad, soma, vezes, entre, dist, rumo, ponto, base, limite, junta, curva, bola, fuso, forma, tira, adiante, anilha, banco, halterNoPeito, CABECA_HALTER, desce30 };
-  const api = { L, EXERCICIOS, registrar, desenhar, quadro, momento, pecas };
+  const api = { L, EXERCICIOS, registrar, desenhar, quadro, corpoInteiro, momento, pecas };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Boneco = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

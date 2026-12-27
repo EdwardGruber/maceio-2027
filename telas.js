@@ -216,6 +216,8 @@
     const primeiro = `${mes}-01`;
     const total = R.diasEntre(primeiro, m === 12 ? `${a + 1}-01-01` : `${a}-${dois(m + 1)}-01`);
     const vazios = R.diasEntre(R.segundaDe(primeiro), primeiro);
+    const escolhido = ctx.ui.diaPlacar || '';
+    const aberto = escolhido.slice(0, 7) === mes && R.diaVale(estado, escolhido) && escolhido <= ctx.hoje ? escolhido : '';
     // Na última coluna, o placar da semana na cor de quem levou: a vela fica só com um sentido, "treinou".
     const daSemana = (seg) => {
       const v = R.vencedorDaSemana(estado, seg, ctx.hoje);
@@ -233,7 +235,10 @@
       const t1 = passou && R.resumoDia(estado, 'p1', dia).treinou;
       const t2 = passou && R.resumoDia(estado, 'p2', dia).treinou;
       const rotulo = !passou ? '' : t1 && t2 ? 'os dois treinaram' : t1 ? `só ${nomes.p1} treinou` : t2 ? `só ${nomes.p2} treinou` : 'ninguém treinou';
-      return `<span class="dia ${dia === ctx.hoje ? 'agora' : ''} ${passou ? 'passou' : ''} ${dia === c.viagem ? 'viagem' : ''}" ${rotulo ? `role="img" aria-label="Dia ${n}: ${rotulo}"` : ''}><b>${n}</b>${passou ? velas(28, t1, t2) : dia === c.viagem ? '<i>viagem</i>' : ''}</span>`;
+      const classe = `dia ${dia === ctx.hoje ? 'agora' : ''} ${passou ? 'passou' : ''} ${dia === c.viagem ? 'viagem' : ''}`;
+      // Dia jogado abre embaixo do calendário; o que ainda vem não tem o que mostrar.
+      if (passou) return `<button type="button" class="${classe}" data-acao="dia-placar" data-dia="${dia}" aria-pressed="${dia === aberto}" aria-label="Dia ${n}: ${rotulo}"><b>${n}</b>${velas(28, t1, t2)}</button>`;
+      return `<span class="${classe}"><b>${n}</b>${dia === c.viagem ? '<i>viagem</i>' : ''}</span>`;
     };
     // Semana inteira antes do início ou depois da viagem não entra: seria uma linha de números sem nada para dizer.
     let celulas = '';
@@ -247,8 +252,31 @@
     return `<section class="bloco"><div class="linha mes"><h2>${MESES[m - 1].replace(/^./, (x) => x.toUpperCase())}${a === 2027 ? '' : ` de ${a}`}</h2>
         <button type="button" class="seta" data-acao="mes" data-passo="-1" aria-label="Mês anterior" ${antes ? '' : 'disabled'}>${icone('antes', 20)}</button>
         <button type="button" class="seta" data-acao="mes" data-passo="1" aria-label="Próximo mês" ${depois ? '' : 'disabled'}>${icone('depois', 20)}</button></div>
-      <p class="mudo legenda">${vela('p1', 16)}${nomes.p1} ${vela('p2', 16)}${nomes.p2}: a vela marca o dia com treino. À direita, o placar de cada semana.</p>
-      <div class="calendario">${INICIAIS.map(([l]) => `<small aria-hidden="true">${l}</small>`).join('')}<small class="sem" aria-hidden="true">semana</small>${celulas}</div></section>`;
+      <p class="mudo legenda">${vela('p1', 16)}${nomes.p1} ${vela('p2', 16)}${nomes.p2}: a vela marca o dia com treino. À direita, o placar de cada semana. Toque num dia para ver os pontos.</p>
+      <div class="calendario">${INICIAIS.map(([l]) => `<small aria-hidden="true">${l}</small>`).join('')}<small class="sem" aria-hidden="true">semana</small>${celulas}</div>
+      ${aberto ? diaAberto(ctx, nomes, aberto) : ''}</section>`;
+  }
+
+  /* O dia tocado no calendário: o que cada um fez e o que valeu ponto (com o selo). Os litros são só de quem olha;
+     da outra pessoa vem a porcentagem da meta, porque os litros revelariam o peso. */
+  function diaAberto(ctx, nomes, dia) {
+    const lados = ['p1', 'p2'];
+    const r = { p1: R.resumoDia(ctx.estado, 'p1', dia), p2: R.resumoDia(ctx.estado, 'p2', dia) };
+    const nada = (texto) => `<span class="mudo">${texto}</span>`;
+    const valeu = (sim, texto) => (sim ? `${selo()} ${texto}` : texto);
+    const treino = (d) => (d.treinou ? valeu(true, d.treinos.map((t) => esc(`${t.atividade}, ${horas(t.minutos)}`)).join('<br>')) : nada('sem treino'));
+    const agua = (d, x) => {
+      if (x !== ctx.eu) return d.aguaPct === null ? nada('sem meta') : d.ml ? valeu(d.aguaOk, `${d.aguaPct}% da meta`) : nada('nada marcado');
+      if (!d.ml) return nada('nada marcado');
+      return d.meta === null ? `${litros(d.ml)} L` : valeu(d.aguaOk, `${litros(d.ml)} de ${litros(d.meta)} L`);
+    };
+    const sono = (d) => (d.sono ? valeu(d.sonoOk, `${horas(d.sono.minutos)}, nota ${d.sono.nota}`) : nada('sem registro'));
+    const linha = (rotulo, vale, celula) => `<tr><th scope="row">${rotulo}${vale ? `<small>${vale}</small>` : ''}</th>${lados.map((x) => `<td>${celula(r[x], x)}</td>`).join('')}</tr>`;
+    return `<div class="dia-aberto" id="dia-aberto"><div class="linha"><h3>${diaExtenso(dia).replace(/^./, (x) => x.toUpperCase())}</h3>
+        <button type="button" class="seta" data-acao="dia-placar" data-fechar="1" aria-label="Fechar o dia">${icone('fechar', 18)}</button></div>
+      <table class="do-dia"><thead><tr><td></td>${lados.map((x) => `<th scope="col"><span class="quem">${vela(x, 18)}${nomes[x]}</span></th>`).join('')}</tr></thead><tbody>
+        ${linha('Pontos', '', (d) => `<b>${d.pontos} de ${R.PONTOS_DO_DIA}</b>`)}
+        ${linha('Treino', 'vale 3', treino)}${linha('Água', 'vale 1', agua)}${linha('Sono', 'vale 1', sono)}</tbody></table></div>`;
   }
 
   /* Os pontos de cada dia da semana, uma linha por pessoa. */

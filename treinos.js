@@ -136,6 +136,50 @@
     return passou >= 10 && passou <= 300 ? passou : estimados;
   }
 
+  /* ---------- corpo da semana ---------- */
+  const CORRIDA_EM_SERIES = 3; // uma corrida pesa no mapa como um exercício de três séries
+  /* Quanto cada músculo trabalhou nos treinos do plano feitos nesta semana, em séries. `exercicio(id)` devolve
+     { forca, ajuda }, os mesmos campos que pintam o boneco. `direto`: o exercício era para ele; `apoio`: só ajudou.
+     `faltam`: os que os treinos ainda não feitos vão trabalhar e que seguem sem nenhuma série direta. */
+  function musculosDaSemana(estado, pessoa, hoje, semana, exercicio) {
+    const plano = planoDe(estado, pessoa);
+    const feitos = {};
+    if (!plano) return { feitos, faltam: [] };
+    const nomes = (grupo) => Object.keys(grupo || {}).filter((m) => grupo[m]);
+    const musculosDe = (ex) => { const e = exercicio(ex) || {}; return { forca: nomes(e.forca), ajuda: nomes(e.ajuda) }; };
+    const somar = (ex, n) => {
+      const m = musculosDe(ex);
+      [['forca', 'direto'], ['ajuda', 'apoio']].forEach(([grupo, campo]) => m[grupo].forEach((k) => { feitos[k] = feitos[k] || { direto: 0, apoio: 0 }; feitos[k][campo] += n; }));
+    };
+    const seg = R.segundaDe(hoje);
+    const dom = R.somaDias(seg, 6);
+    // A sessão guarda o nome do treino: se o plano foi trocado e aquele lugar agora é outro treino, ela não diz mais o que foi feito.
+    const doPlano = (s) => plano.dias[s.indice] && (!s.nome || s.nome === plano.dias[s.indice].nome);
+    sessoesDe(estado, pessoa).filter((s) => s.dia >= seg && s.dia <= dom && doPlano(s)).forEach((s) => {
+      const dia = diaDoPlano(plano, s.semana || 1, s.indice);
+      if (dia.corrida) { somar('corrida', CORRIDA_EM_SERIES); return; }
+      const fila = passos(dia);
+      // Quem parou no meio guardou quantos passos fez; sem esse número, vale o dia inteiro.
+      fila.slice(0, s.series > 0 ? s.series : fila.length).forEach((p) => somar(p.item.ex, 1));
+    });
+    const jaFeitos = feitosNaSemana(estado, pessoa, hoje);
+    const faltam = [];
+    plano.dias.forEach((d, i) => {
+      if (jaFeitos.has(i)) return;
+      const dia = diaDoPlano(plano, Math.max(1, semana), i);
+      const exs = dia.corrida ? ['corrida'] : dia.blocos.flatMap((b) => b.itens.map((x) => x.ex));
+      exs.forEach((ex) => musculosDe(ex).forca.forEach((k) => { if (!(feitos[k] && feitos[k].direto) && !faltam.includes(k)) faltam.push(k); }));
+    });
+    return { feitos, faltam };
+  }
+  /* Os dois tons do desenho, com o mesmo sentido que têm num exercício: `direto` teve exercício para ele,
+     `apoio` só ajudou. Cada lista vem de quem levou mais séries para quem levou menos. */
+  function ordemDosMusculos(feitos) {
+    const por = (campo) => (a, b) => feitos[b][campo] - feitos[a][campo] || (a < b ? -1 : 1);
+    const nomes = Object.keys(feitos);
+    return { direto: nomes.filter((m) => feitos[m].direto > 0).sort(por('direto')), apoio: nomes.filter((m) => !feitos[m].direto && feitos[m].apoio > 0).sort(por('apoio')) };
+  }
+
   /* ---------- conferência de um plano antes de ir para a planilha ---------- */
   function validar(plano, idsConhecidos) {
     const erros = [];
@@ -161,7 +205,7 @@
     return erros;
   }
 
-  const api = { planoDe, semanaDoPlano, tipoDaSemana, faseDe, diaDoPlano, passos, corridaDe, ondeEstou, sessoesDe, feitosNaSemana, sugestao, ultimaCarga, itensParaMarcar, marcasDoDia, alternarMarca, andamento, minutosEstimados, minutosDoCheck, validar };
+  const api = { planoDe, semanaDoPlano, tipoDaSemana, faseDe, diaDoPlano, passos, corridaDe, ondeEstou, sessoesDe, feitosNaSemana, sugestao, ultimaCarga, itensParaMarcar, marcasDoDia, alternarMarca, andamento, minutosEstimados, minutosDoCheck, musculosDaSemana, ordemDosMusculos, validar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Treinos = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

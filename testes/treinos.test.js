@@ -193,3 +193,56 @@ test('minutos de quem marcou: o tempo real se foi um treino, senão a estimativa
   assert.equal(T.minutosDoCheck(10 * min, 52 * min, 12), 42);
   assert.equal(T.minutosDoCheck(10 * min, 3000 * min, 12), 12, 'marcas de dias atrás não viram um treino de horas');
 });
+
+/* ---------- corpo da semana ---------- */
+const MUSC = {
+  um: { forca: { quadriceps: true, gluteo: true }, ajuda: { lombar: true } },
+  dois: { forca: { gluteo: true } },
+  tres: { forca: { abdomen: true } },
+  negativa: { forca: { dorsal: true }, ajuda: { biceps: true } },
+  elastico: { forca: { dorsal: true } },
+  corrida: { forca: { panturrilha: true }, ajuda: { posterior: true } },
+};
+const musc = (id) => MUSC[id];
+function comSessoes(...lista) {
+  const e = R.estadoNovo();
+  e.config.jogo = { id: 'jogo', inicio: '2027-01-04', viagem: '2027-07-10', atualizadoEm: 1 };
+  e.planos.p1 = plano();
+  lista.forEach((s) => { const id = `p1|${s.dia}|${s.indice}`; e.sessoes[id] = { id, pessoa: 'p1', semana: 3, series: 0, criadoEm: 1, atualizadoEm: 1, ...s }; });
+  return e;
+}
+
+test('corpo da semana: soma as séries de cada músculo nos treinos feitos e diz o que ainda vem', () => {
+  // Semana 3 (normal): o dia A tem 3 séries de um + dois e 2 séries de tres.
+  const e = comSessoes({ dia: '2027-01-18', indice: 0, series: 8 });
+  const m = T.musculosDaSemana(e, 'p1', '2027-01-20', 3, musc);
+  assert.deepEqual(m.feitos, { quadriceps: { direto: 3, apoio: 0 }, gluteo: { direto: 6, apoio: 0 }, lombar: { direto: 0, apoio: 3 }, abdomen: { direto: 2, apoio: 0 } });
+  assert.deepEqual(m.faltam, ['dorsal', 'panturrilha'], 'o que os dias B e Corrida vão trabalhar');
+});
+
+test('corpo da semana: treino parado no meio conta só o que foi feito; semana passada e excluído não contam', () => {
+  const e = comSessoes({ dia: '2027-01-18', indice: 0, series: 3 }, { dia: '2027-01-15', indice: 1, series: 1 }, { dia: '2027-01-19', indice: 1, series: 1, excluido: true }, { dia: '2027-01-19', indice: 9, series: 4 });
+  const m = T.musculosDaSemana(e, 'p1', '2027-01-20', 3, musc);
+  assert.deepEqual(m.feitos, { quadriceps: { direto: 2, apoio: 0 }, gluteo: { direto: 3, apoio: 0 }, lombar: { direto: 0, apoio: 2 } }, 'um, dois, um: três passos');
+  assert.deepEqual(m.faltam, ['dorsal', 'panturrilha'], 'o glúteo e a coxa já entraram; o abdômen do dia A não volta porque o dia foi dado como feito');
+});
+
+test('corpo da semana: usa a troca da semana em que o treino foi feito, a corrida vale três séries e exercício sem músculo não quebra', () => {
+  const e = comSessoes({ dia: '2027-01-18', indice: 1, semana: 1, series: 1 }, { dia: '2027-01-19', indice: 2, semana: 3 });
+  const m = T.musculosDaSemana(e, 'p1', '2027-01-20', 3, musc);
+  assert.deepEqual(m.feitos, { dorsal: { direto: 1, apoio: 0 }, panturrilha: { direto: 3, apoio: 0 }, posterior: { direto: 0, apoio: 3 } }, 'na semana 1 o dia B troca a negativa pelo elástico');
+  assert.deepEqual(T.musculosDaSemana(e, 'p1', '2027-01-20', 3, () => undefined), { feitos: {}, faltam: [] });
+  assert.deepEqual(T.musculosDaSemana(R.estadoNovo(), 'p1', '2027-01-20', 3, musc), { feitos: {}, faltam: [] }, 'sem plano');
+});
+
+test('ordem dos músculos: quem teve exercício próprio, do mais para o menos trabalhado; depois, quem só ajudou', () => {
+  assert.deepEqual(T.ordemDosMusculos({}), { direto: [], apoio: [] });
+  const n = T.ordemDosMusculos({ abdomen: { direto: 2, apoio: 0 }, lombar: { direto: 0, apoio: 3 }, gluteo: { direto: 6, apoio: 0 }, quadriceps: { direto: 3, apoio: 9 }, posterior: { direto: 0, apoio: 6 }, biceps: { direto: 0, apoio: 0 }, triceps: { direto: 3, apoio: 0 } });
+  assert.deepEqual(n, { direto: ['gluteo', 'quadriceps', 'triceps', 'abdomen'], apoio: ['posterior', 'lombar'] });
+});
+
+test('corpo da semana: plano trocado no meio da semana não pinta o treino novo com a sessão do antigo', () => {
+  const e = comSessoes({ dia: '2027-01-18', indice: 0, series: 8, nome: 'A' }, { dia: '2027-01-19', indice: 1, series: 1, nome: 'Pernas de antes' });
+  const m = T.musculosDaSemana(e, 'p1', '2027-01-20', 3, musc);
+  assert.ok(m.feitos.gluteo && !m.feitos.dorsal, 'o dia A continua o mesmo; o lugar 1 era outro treino quando foi feito');
+});

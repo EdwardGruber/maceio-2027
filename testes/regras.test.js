@@ -201,3 +201,23 @@ test('sem jogo configurado nada quebra', () => {
   assert.equal(R.faltam(e, '2027-01-05'), null);
   assert.deepEqual(R.semanas(e, '2027-01-05'), { p1: 0, p2: 0, empates: 0 });
 });
+
+test('semana decidida: só depois que o último dia dela não aceita mais correção', () => {
+  const e = jogo('2027-01-04', '2027-01-21'); // a viagem cai numa quinta
+  assert.equal(R.semanaDecidida(e, '2027-01-04'), null, 'no primeiro dia nada fechou');
+  assert.equal(R.semanaDecidida(e, '2027-01-10'), null, 'domingo ainda está em jogo');
+  treino(e, 'p2', '2027-01-05');
+  treino(e, 'p1', '2027-01-06');
+  treino(e, 'p1', '2027-01-07');
+  assert.equal(R.vencedorDaSemana(e, '2027-01-04', '2027-01-11'), 'p1', 'na segunda o Placar já mostra a semana fechada');
+  assert.equal(R.semanaDecidida(e, '2027-01-11'), null, 'mas o domingo ainda aceita registro: o vencedor pode virar');
+  assert.deepEqual(R.semanaDecidida(e, '2027-01-12'), { seg: '2027-01-04', vencedor: 'p1', p1: 6, p2: 3 }, 'na terça não muda mais');
+  assert.equal(R.semanaDecidida(e, '2027-01-17').seg, '2027-01-04', 'no domingo seguinte ainda é a mesma');
+  assert.equal(R.semanaDecidida(e, '2027-01-18'), null, 'na segunda, a que acabou de fechar ainda pode virar');
+  assert.deepEqual(R.semanaDecidida(e, '2027-01-19'), { seg: '2027-01-11', vencedor: 'empate', p1: 0, p2: 0 });
+  treino(e, 'p2', '2027-01-19');
+  assert.equal(R.semanaDecidida(e, '2027-01-21').seg, '2027-01-11', 'no dia da viagem a véspera ainda aceita correção');
+  assert.deepEqual(R.semanaDecidida(e, '2027-01-22'), { seg: '2027-01-18', vencedor: 'p2', p1: 0, p2: 3 }, 'um dia depois, a última semana, fechada no meio, está decidida');
+  assert.equal(R.semanaDecidida(e, '2027-02-20'), null, 'semanas depois, não há mais o que festejar');
+  assert.equal(R.semanaDecidida(R.estadoNovo(), '2027-01-12'), null);
+});

@@ -204,6 +204,21 @@ h2 small { font: 600 13px var(--texto); }
 .sem b.p1 { background: var(--p1); }
 .sem b.p2 { background: var(--p2); color: #fff; }
 .sem small { font-size: 11px; line-height: 13px; }
+/* Dia jogado é botão: aberto, ganha o contorno; o quadro com os pontos dos dois vem logo abaixo do calendário. */
+button.dia { width: 100%; border-radius: 12px; }
+.dia[aria-pressed=true] { background: var(--apoio); box-shadow: inset 0 0 0 2px var(--tinta); }
+.dia-aberto { margin-top: 12px; padding: 0 14px 6px; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--apoio); scroll-margin-bottom: calc(var(--barra) + 20px + env(safe-area-inset-bottom, 0px)); }
+.dia-aberto h3 { margin: 0; font: 800 18px/24px var(--titulo); }
+.dia-aberto .seta { margin-right: -10px; }
+.do-dia thead td { width: 22%; }
+.do-dia th[scope=col] { width: 39%; }
+.do-dia thead .quem { justify-content: flex-end; font-size: 15px; line-height: 20px; }
+.do-dia tbody tr { border-top-width: 1px; }
+.do-dia th, .do-dia td { padding: 8px 0; overflow-wrap: anywhere; }
+.do-dia th small { display: block; font-size: 12px; line-height: 14px; color: var(--mudo); }
+.do-dia td b { font: 800 17px/20px var(--titulo); }
+.do-dia .selo { width: 16px; height: 16px; vertical-align: -2px; }
+.do-dia .selo svg { width: 11px; height: 11px; }
 .mes + .legenda { margin-top: 2px; }
 .legenda svg { margin-right: 3px; vertical-align: -3px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -319,6 +334,12 @@ p.ex-linha { justify-content: flex-start; }
 .musculos .forca { background: #E8402F; }
 .musculos .ajuda { background: #F2937A; }
 .so-exercicio { display: flex; flex-direction: column; gap: 12px; }
+/* Corpo da semana: o manequim em pé, de frente e de costas, sobre o mesmo fundo do palco dos exercícios. */
+.mapa-corpo { margin-top: 10px; padding: 12px 0 8px; border-radius: 14px; background: var(--raso); }
+.mapa-corpo svg { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto; }
+.mapa-corpo p { display: grid; grid-template-columns: 1fr 1fr; max-width: 320px; margin: 4px auto 0; text-align: center; font-weight: 700; font-size: 13px; color: var(--tinta); }
+.corpo-semana .musculos { flex-direction: column; padding: 10px 0 0; }
+.musculos .falta { background: #D0D8DC; }
 .so-exercicio .musculos { padding-left: 0; padding-right: 0; padding-top: 0; }
 .elo.volta { display: inline-flex; align-items: center; gap: 4px; margin-bottom: -8px; font-weight: 700; text-decoration: none; }
 .bloco > h2 + .dicas { margin-top: 6px; }
@@ -409,4 +430,14 @@ form:has([name=atividade][value=outra]:checked) .so-outra { display: block; }
   .barra button { font-size: 12px; }
   .barra span { width: 40px; }
 }
+/* ---------- festa: confete por cima de tudo e uma faixa com o motivo; não segura toque ---------- */
+.festa-tela { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; }
+.festa { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 92px); z-index: 21; display: grid; justify-items: center; padding: 0 var(--lado); pointer-events: none; }
+.festa-voz { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.festa p { max-width: 340px; padding: 12px 24px 16px; border-radius: 22px; background: var(--p1); box-shadow: 0 0 0 4px #fff; text-align: center; animation: festa-entra .35s cubic-bezier(.2, 1.4, .4, 1) both, festa-sai .4s ease-in 3.3s forwards; }
+.festa.p2 p { background: var(--p2); color: #fff; }
+.festa b { display: block; font: 900 28px/36px var(--titulo); text-wrap: balance; }
+.festa span { display: block; font-weight: 600; font-size: 15px; line-height: 20px; }
+@keyframes festa-entra { from { opacity: 0; transform: translateY(-16px) scale(.85); } }
+@keyframes festa-sai { to { opacity: 0; transform: translateY(-10px); } }
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }

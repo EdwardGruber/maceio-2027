@@ -134,6 +134,14 @@ Cada pessoa pode ter um plano semanal, guardado em `planos` na planilha e visív
 - O plano não muda os pontos: treino com foto continua valendo 3.
 - Cada movimento foi conferido por um modelo e corrigido por outro antes de entrar.
 
+## Dia aberto, corpo da semana e festa (acrescentado em 2026-12-27)
+
+As ideias vieram de modelos de interface vistos na internet; o código é todo daqui, no visual do app.
+
+- **Dia aberto:** no calendário do Placar, cada dia já jogado é um botão. Tocar abre, embaixo do calendário, os pontos, o treino, a água e o sono dos dois naquele dia, com o selo no que valeu ponto. Os litros aparecem só para o dono; do outro, a porcentagem da meta.
+- **Corpo da semana:** na aba Treinos, um manequim em pé, de frente e de costas, pinta os músculos dos treinos do plano feitos desde segunda. As cores têm o mesmo sentido da tela de cada exercício: vermelho em quem teve exercício próprio, rosado em quem só ajudou. A lista ao lado dá as séries de cada músculo, do mais para o menos trabalhado, e o que os treinos que faltam ainda vão trabalhar. Treino parado no meio conta só as séries feitas; a corrida conta como três séries. Treino só com foto, fora do plano, não entra, porque não diz que músculo usou. Como o plano, o mapa é só de quem treina.
+- **Festa:** confete nas cores da vela de quem festeja e uma faixa com o motivo, por uns três segundos, sem segurar toque nenhum. Acontece quando a pessoa fecha os 5 pontos de um dia ao marcar treino, água ou sono (uma vez por dia, mesmo que desfaça e refaça; o que chega pronto da planilha ou de um backup não festeja) e quando vence a semana (uma vez por semana, só para quem venceu, depois de a planilha responder). A festa da semana vem na terça, não na segunda: o Placar mostra a semana fechada assim que o domingo passa, mas o domingo aceita correção até segunda à noite e o vencedor ainda pode virar. Quem pediu menos movimento no celular vê só a faixa, e o leitor de tela lê o motivo.
+
 ## Final
 
 Nos 7 dias antes da viagem, a tela Corpo libera a foto "depois". Com as duas prontas, cada um vota em quem chegou mais perto da própria meta. O voto fica escondido até os dois votarem. Votos iguais dão o título; votos diferentes, empate. O título das fotos é separado do placar de pontos e não soma nele.
