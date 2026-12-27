@@ -142,6 +142,16 @@ As ideias vieram de modelos de interface vistos na internet; o código é todo d
 - **Corpo da semana:** na aba Treinos, um manequim em pé, de frente e de costas, pinta os músculos dos treinos do plano feitos desde segunda. As cores têm o mesmo sentido da tela de cada exercício: vermelho em quem teve exercício próprio, rosado em quem só ajudou. A lista ao lado dá as séries de cada músculo, do mais para o menos trabalhado, e o que os treinos que faltam ainda vão trabalhar. Treino parado no meio conta só as séries feitas; a corrida conta como três séries. Treino só com foto, fora do plano, não entra, porque não diz que músculo usou. Como o plano, o mapa é só de quem treina.
 - **Festa:** confete nas cores da vela de quem festeja e uma faixa com o motivo, por uns três segundos, sem segurar toque nenhum. Acontece quando a pessoa fecha os 5 pontos de um dia ao marcar treino, água ou sono (uma vez por dia, mesmo que desfaça e refaça; o que chega pronto da planilha ou de um backup não festeja) e quando vence a semana (uma vez por semana, só para quem venceu, depois de a planilha responder). A festa da semana vem na terça, não na segunda: o Placar mostra a semana fechada assim que o domingo passa, mas o domingo aceita correção até segunda à noite e o vencedor ainda pode virar. Quem pediu menos movimento no celular vê só a faixa, e o leitor de tela lê o motivo.
 
+## Movimento (acrescentado em 2026-12-27)
+
+Sem biblioteca e sem 3D: só CSS e um pouco de JavaScript, por cima de telas que já estão certas paradas.
+
+- **Sempre:** o mar desliza, as jangadas balançam, a espuma e a palmeira se mexem, bolhas correm na barra da água e os músculos trabalhados do manequim respiram.
+- **Na chegada a uma tela:** o conteúdo sobe em fila, as barras crescem do zero, o cabo do Placar sai do meio e os pontos da semana pulam um a um. Redesenhar a mesma tela (um toque, a planilha) não repete a entrada.
+- **Números:** pontos, totais e dias que faltam contam do valor que a tela mostrava até o novo; ao abrir o app, saem do zero, e as jangadas zarpam da borda.
+- **Toque:** botões cedem sob o dedo; aviso, dia aberto e curtida chegam com um pequeno movimento.
+- Quem pediu menos movimento no celular não vê nada disso.
+
 ## Final
 
 Nos 7 dias antes da viagem, a tela Corpo libera a foto "depois". Com as duas prontas, cada um vota em quem chegou mais perto da própria meta. O voto fica escondido até os dois votarem. Votos iguais dão o título; votos diferentes, empate. O título das fotos é separado do placar de pontos e não soma nele.

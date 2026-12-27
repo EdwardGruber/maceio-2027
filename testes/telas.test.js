@@ -70,8 +70,9 @@ test('nenhuma tela quebra nos cantos: sem registro, sem peso, antes do início, 
 });
 
 test('contagem até a viagem', () => {
-  const titulo = (hoje, inicio) => T.hoje(ctx(jogo({ inicio: inicio || '2027-01-04' }), { hoje })).match(/<h1[^>]*>(.*?)<\/h1>/)[1];
+  const titulo = (hoje, inicio) => T.hoje(ctx(jogo({ inicio: inicio || '2027-01-04' }), { hoje })).match(/<h1[^>]*>(.*?)<\/h1>/)[1].replace(/<[^>]+>/g, '');
   assert.equal(titulo(HOJE), 'Faltam 114 dias');
+  assert.match(T.hoje(ctx(jogo())), /<h1>Faltam <span data-conta="faltam">114<\/span> dias<\/h1>/, 'o número vem marcado para contar na tela');
   assert.equal(titulo('2027-07-09'), 'Falta 1 dia');
   assert.equal(titulo('2027-07-10'), 'Chegou o dia!');
   assert.equal(titulo(HOJE, '2027-03-20'), 'Começa em 2 dias');
@@ -461,4 +462,28 @@ test('calendário: dia sem nada, sem peso, de outro mês ou fora da competição
   semPeso.pesos = {};
   const html = T.placar(ctx(semPeso, { ui: { diaPlacar: HOJE } }));
   assert.match(html, /1,8 L.*sem meta/s);
+});
+
+/* ---------- o que se mexe ---------- */
+test('números que contam na tela vêm marcados, só com algarismos, e cada um com a própria chave', () => {
+  const e = cheio({ inicio: '2027-03-13' });
+  ['hoje', 'placar'].forEach((t) => {
+    const marcados = [...T[t](ctx(e)).matchAll(/data-conta="([^"]+)"[^>]*>([^<]*)</g)];
+    assert.ok(marcados.length >= 3, t);
+    marcados.forEach(([, chave, texto]) => assert.match(texto, /^\d+$/, `${t}: ${chave} = "${texto}"`));
+    assert.equal(new Set(marcados.map((m) => m[1])).size, marcados.length, `${t}: chave repetida`);
+  });
+  assert.match(T.placar(ctx(e)), /<p class="total" data-conta="total-p2">4<\/p>/);
+  assert.match(T.hoje(ctx(e)), /data-conta="barco-p1">0<\/text>/);
+});
+
+test('o mar desliza sem emenda: a onda sobra exatamente uma repetição além da largura', () => {
+  const D = require('../desenhos.js');
+  const largura = (d) => Number(d.match(/^M0 \d+h(\d+)/)[1]);
+  assert.equal(largura(D.onda.match(/class="mare"[^>]* d="([^"]+)"/)[1]), 390 + 130);
+  const cena = D.cena({ p1: 3, p2: 0, lider: 'p1', fracao: 0.4, nomes: { p1: 'Téo', p2: 'Bia' }, viagem: '10 de julho' });
+  const raso = cena.match(/class="mare lenta"[^>]* d="([^"]+)"/)[1];
+  assert.equal((raso.match(/65 0/g) || []).length, 16, 'oito trechos de 65 em cima e oito embaixo: 520 de largura');
+  assert.equal((cena.match(/<g class="balanco p[12]">/g) || []).length, 2, 'cada jangada balança por dentro do grupo que a leva ao lugar');
+  assert.equal((cena.match(/class="espuma"/g) || []).length, 3);
 });

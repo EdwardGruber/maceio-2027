@@ -430,6 +430,81 @@ form:has([name=atividade][value=outra]:checked) .so-outra { display: block; }
   .barra button { font-size: 12px; }
   .barra span { width: 40px; }
 }
+/* ---------- movimento ----------
+   Tudo aqui é enfeite por cima de uma tela que já está certa parada. Três tipos: o que se mexe sempre (mar, jangadas,
+   bolhas da água), o que anima só na chegada a uma tela (#app.entrando, posto pelo app.js) e a resposta ao toque.
+   Quem pede menos movimento não vê nada disto: a última regra do arquivo desliga animação e transição. */
+/* O mar: a onda desliza uma repetição inteira (130) e recomeça sem emenda. */
+.mare { animation: mare 9s linear infinite; }
+.mare.lenta { animation-duration: 14s; }
+@keyframes mare { to { transform: translateX(-130px); } }
+/* As jangadas balançam em volta do casco, cada uma no seu compasso; o rastro atrás delas estica e encolhe. */
+.balanco { transform-box: fill-box; transform-origin: 50% 100%; animation: balanco 3.4s ease-in-out infinite alternate; }
+.balanco.p2 { animation-duration: 4.1s; animation-delay: -1.3s; }
+@keyframes balanco { from { transform: rotate(-2.2deg) translateY(.5px); } to { transform: rotate(2.2deg) translateY(-2px); } }
+.rastro { transform-box: fill-box; transform-origin: 100% 50%; animation: rastro 1.7s ease-in-out infinite alternate; }
+@keyframes rastro { from { transform: scaleX(.55); opacity: .55; } }
+.espuma { animation: espuma 5s ease-in-out infinite alternate; }
+.espuma + .espuma { animation-duration: 6.5s; animation-delay: -2s; }
+.espuma + .espuma + .espuma { animation-duration: 4.2s; animation-delay: -3s; }
+@keyframes espuma { from { transform: translateX(-7px); opacity: .35; } to { transform: translateX(7px); } }
+.palma { transform-box: view-box; transform-origin: 350px 73px; animation: palma 4.6s ease-in-out infinite alternate; }
+@keyframes palma { from { transform: rotate(-3deg); } to { transform: rotate(3.5deg); } }
+/* A água do dia: bolhas claras correndo dentro da parte cheia. São círculos chapados, não degradê. */
+.trilho i { position: relative; overflow: hidden; }
+.trilho i::after { content: ""; position: absolute; inset: 0; opacity: .75; animation: bolhas 3.2s linear infinite;
+  background: radial-gradient(circle at 8px 6px, var(--raso) 2.4px, transparent 2.9px) 0 0 / 52px 20px, radial-gradient(circle at 34px 14px, var(--raso) 1.7px, transparent 2.2px) 0 0 / 52px 20px; }
+@keyframes bolhas { to { background-position: 52px 0, 52px 0; } }
+/* O manequim da semana: os músculos trabalhados respiram devagar. */
+/* Entre dois vermelhos opacos: transparência deixaria ver o contorno e o músculo de baixo. */
+.mapa-corpo [fill="#E8402F"] { animation: respira 2.6s ease-in-out infinite alternate; }
+@keyframes respira { from { fill: #C4301F; } }
+
+/* Chegada a uma tela: o conteúdo sobe em fila, as barras crescem do zero, o cabo sai do meio. */
+.entrando .conteudo > * { animation: chega .34s cubic-bezier(.2, .8, .2, 1) backwards; }
+.entrando .conteudo > :nth-child(2) { animation-delay: 45ms; }
+.entrando .conteudo > :nth-child(3) { animation-delay: 90ms; }
+.entrando .conteudo > :nth-child(4) { animation-delay: 135ms; }
+.entrando .conteudo > :nth-child(5) { animation-delay: 180ms; }
+.entrando .conteudo > :nth-child(n+6) { animation-delay: 225ms; }
+@keyframes chega { from { opacity: 0; transform: translateY(12px); } }
+.entrando .trilha i { animation: cresce .8s cubic-bezier(.2, .8, .2, 1) .15s backwards; }
+@keyframes cresce { from { width: 0; } }
+.entrando .cabo .p1 { animation: puxa .9s cubic-bezier(.3, 1.3, .5, 1) .1s backwards; }
+@keyframes puxa { from { width: 50%; } }
+.entrando .temporada i::before { animation: coluna .6s cubic-bezier(.2, .8, .2, 1) .2s backwards; }
+@keyframes coluna { from { height: 0; } }
+/* A regra geral fica com menos peso que as dos atrasos abaixo, senão o atalho `animation` zeraria a fila. */
+.entrando .gomos .feito, .entrando .semana .pt { animation: pulo .4s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.entrando .semana .pt.depois, .entrando .semana .pt.fora { animation-name: none; }
+.entrando .gomos .feito:nth-child(2), .entrando .semana td:nth-child(3) .pt { animation-delay: 60ms; }
+.entrando .gomos .feito:nth-child(3), .entrando .semana td:nth-child(4) .pt { animation-delay: 120ms; }
+.entrando .gomos .feito:nth-child(4), .entrando .semana td:nth-child(5) .pt { animation-delay: 180ms; }
+.entrando .gomos .feito:nth-child(5), .entrando .semana td:nth-child(6) .pt { animation-delay: 240ms; }
+.entrando .gomos .feito:nth-child(n+6), .entrando .semana td:nth-child(7) .pt { animation-delay: 300ms; }
+.entrando .semana td:nth-child(8) .pt { animation-delay: 360ms; }
+@keyframes pulo { from { opacity: 0; transform: scale(.4); } }
+.entrando .avanco i { animation: cresce .6s ease-out backwards; }
+/* Na barra de baixo, o ícone da seção em que se entrou dá um pulinho. */
+#barra.entrando [aria-current] span { animation: pulo .35s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+
+/* Resposta ao toque: o que é botão cede um pouco sob o dedo. */
+.dia-treino, .cartao-treino, .mini, button.dia, .barra button, .abas button, .ex-linha, .item-treino, .lista button { transition: transform .12s ease-out; }
+.dia-treino:active, .cartao-treino:active, .mini:active, .ex-linha:active, .item-treino:active, .lista button:active { transform: scale(.98); }
+button.dia:active, .barra button:active, .abas button:active { transform: scale(.94); }
+.btn, .cta, .curtir { transition: transform .1s ease-out; }
+/* O que aparece em resposta a um toque chega com um pequeno movimento. */
+.aviso { animation: aviso .26s cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes aviso { from { opacity: 0; transform: translateY(14px); } }
+.dia-aberto.abre { animation: abre .28s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 0; }
+@keyframes abre { from { opacity: 0; transform: translateY(-8px) scaleY(.94); } }
+.curtir.pulo svg { animation: coracao .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes coracao { 30% { transform: scale(1.5); } }
+#folha::backdrop { animation: fundo .22s ease-out; }
+@keyframes fundo { from { opacity: 0; } }
+/* Com a folha aberta por cima, a tela de baixo para de se mexer: ninguém está olhando para ela. */
+body:has(#folha[open]) #app *, body:has(#folha[open]) #app *::after { animation-play-state: paused; }
+
 /* ---------- festa: confete por cima de tudo e uma faixa com o motivo; não segura toque ---------- */
 .festa-tela { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; }
 .festa { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 92px); z-index: 21; display: grid; justify-items: center; padding: 0 var(--lado); pointer-events: none; }
@@ -440,4 +515,7 @@ form:has([name=atividade][value=outra]:checked) .so-outra { display: block; }
 .festa span { display: block; font-weight: 600; font-size: 15px; line-height: 20px; }
 @keyframes festa-entra { from { opacity: 0; transform: translateY(-16px) scale(.85); } }
 @keyframes festa-sai { to { opacity: 0; transform: translateY(-10px); } }
-@media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
+  .trilho i::after { display: none; }
+}

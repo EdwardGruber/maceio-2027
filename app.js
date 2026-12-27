@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const R = Regras;
-  const VERSAO = '1.9';
+  const VERSAO = '1.10';
   const CHAVE = 'maceio2027:v1';
   const ID_BACKUP = 'maceio-2027';
   const LIMITE_AGUA = 10000;
@@ -88,6 +88,7 @@
   let fila = new Set();
   let pedidoInstalar = null;
   let diaDesenhado = hoje();
+  let telaDesenhada = '';
   const ultimos = {}; // último transform de cada peça animada
 
   const temJogo = () => !!banco.eu && !!R.config(banco.estado);
@@ -103,23 +104,79 @@
     ui.redesenhar = false;
     diaDesenhado = hoje();
     cheiosNaTela = diasCheios();
+    guardarMovimento(app);
     app.innerHTML = temJogo() ? Telas[ui.vista](contexto()) : Telas.entrada(contexto());
     $('#barra').innerHTML = temJogo() ? Telas.barra(ui.vista) : '';
+    // Só a chegada numa tela anima a entrada das peças. Redesenhar a mesma tela (um toque, a planilha) não repete:
+    // logo depois da chegada, o desenho novo retoma a entrada do ponto em que estava; mais tarde, nem a tem.
+    const tela = temJogo() ? ui.vista : `entrada-${ui.passo}`;
+    if (tela !== telaDesenhada) chegada = relogio();
+    const retoma = temRelogio && relogio() - chegada < 1500;
+    [app, $('#barra')].forEach((el) => el.classList.toggle('entrando', tela !== telaDesenhada || retoma));
+    telaDesenhada = tela;
+    acertarRelogio([app, $('#barra')]);
     animar(app);
     treino.depoisDeDesenhar();
     Fotos.marcar(app);
     if (foco) { const alvo = $(foco, app); if (alvo) alvo.focus({ preventScroll: true }); }
   }
 
+  const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
+  /* Trocar o HTML recria os elementos, e cada animação recomeçaria do zero: o mar daria um salto a cada toque.
+     Por isso todas seguem o relógio do documento: os laços (mar, jangadas, bolhas) contam desde a abertura do app,
+     e as de entrada, desde a chegada à tela. Em navegador sem esse controle, fica como o CSS manda. */
+  const temRelogio = typeof CSSAnimation !== 'undefined' && !!document.timeline && !!Element.prototype.getAnimations;
+  const relogio = () => (temRelogio && document.timeline.currentTime) || 0;
+  let chegada = -1e9;
+  function acertarRelogio(raizes) {
+    if (!temRelogio) return;
+    raizes.forEach((raiz) => raiz.getAnimations({ subtree: true }).forEach((a) => {
+      try {
+        if (a instanceof CSSAnimation) a.startTime = a.effect.getComputedTiming().iterations === Infinity ? 0 : chegada;
+      } catch (e) { /* enfeite: sem o acerto, a animação só recomeça */ }
+    }));
+  }
+  /* Antes de trocar o HTML, anota onde cada peça e cada número estão de fato na tela (podem estar no meio do caminho). */
+  function guardarMovimento(app) {
+    app.querySelectorAll('[data-anima]').forEach((el) => { const t = getComputedStyle(el).transform; if (t && t !== 'none') ultimos[el.dataset.anima] = t; });
+    app.querySelectorAll('[data-conta]').forEach((el) => { const n = Number(el.textContent); if (Number.isFinite(n)) numerosNaTela[el.dataset.conta] = n; });
+  }
+  /* De onde a peça parte na primeira vez que aparece: as jangadas zarpam da borda e a água enche do vazio. */
+  const partida = (el) => {
+    if (semMovimento.matches) return el.dataset.transform;
+    if (el.dataset.anima.startsWith('barco')) return el.dataset.transform.replace(/translate\([^,]+/, 'translate(-96px');
+    return el.dataset.anima === 'agua' ? 'translateX(-100%)' : el.dataset.transform;
+  };
   /* As peças nascem onde estavam no desenho anterior e deslizam até o lugar novo. Primeiro todas no lugar
      antigo, depois todas para o novo: medir a tela no meio faria as seguintes saírem do zero. */
   function animar(app) {
     const pecas = [...app.querySelectorAll('[data-anima]')];
-    pecas.forEach((el) => { el.style.transform = ultimos[el.dataset.anima] || el.dataset.transform; });
+    pecas.forEach((el) => { el.style.transform = ultimos[el.dataset.anima] || partida(el); });
     app.getBoundingClientRect();
-    pecas.forEach((el) => {
-      ultimos[el.dataset.anima] = el.dataset.transform;
-      el.style.transform = el.dataset.transform;
+    pecas.forEach((el) => { el.style.transform = el.dataset.transform; });
+    contar(app);
+  }
+
+  /* Número marcado com data-conta sobe (ou desce) do valor que a tela mostrava até o novo; na primeira vez, sai do zero.
+     O valor certo já está escrito no HTML: se a contagem for interrompida por outro desenho, nada fica errado. */
+  const numerosNaTela = {};
+  function contar(app) {
+    app.querySelectorAll('[data-conta]').forEach((el) => {
+      const chave = el.dataset.conta;
+      const ate = Number(el.textContent);
+      const de = numerosNaTela[chave] === undefined ? 0 : numerosNaTela[chave];
+      numerosNaTela[chave] = ate;
+      if (!Number.isFinite(ate) || de === ate || semMovimento.matches) return;
+      const dura = Math.max(350, Math.min(900, Math.abs(ate - de) * 30));
+      const inicio = performance.now();
+      el.textContent = de;
+      const passo = (agora) => {
+        if (!el.isConnected) return;
+        const t = Math.max(0, Math.min(1, (agora - inicio) / dura));
+        el.textContent = Math.round(de + (ate - de) * (1 - Math.pow(1 - t, 3)));
+        if (t < 1) requestAnimationFrame(passo);
+      };
+      requestAnimationFrame(passo);
     });
   }
 
@@ -394,6 +451,8 @@
       const id = `${el.dataset.id}|${banco.eu}`;
       gravar('reacoes', { id, treino: el.dataset.id, pessoa: banco.eu, excluido: !!R.vivo(banco.estado, 'reacoes', id) });
       concluir();
+      const curtido = $(`.curtir[aria-pressed="true"][data-id="${CSS.escape(el.dataset.id)}"]`);
+      if (curtido) curtido.classList.add('pulo');
     },
     'mais-feed': () => { ui.feedAte += 20; desenhar(); },
     mes: (el) => {
@@ -413,7 +472,9 @@
       const botao = $(`.calendario [data-dia="${ui.diaPlacar || antes}"]`);
       // O X some junto com o quadro: o foco fica no dia, aberto ou recém-fechado.
       if (botao) botao.focus({ preventScroll: true });
-      if (aberto) aberto.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      // Rola antes de animar: a entrada desloca o quadro, e a rolagem mediria o lugar errado.
+      if (aberto) aberto.scrollIntoView({ block: 'nearest', behavior: semMovimento.matches ? 'auto' : 'smooth' });
+      if (aberto && ui.diaPlacar !== antes) aberto.classList.add('abre');
     },
 
     angulo: (el) => { ui.angulo = el.dataset.angulo; desenhar(); },

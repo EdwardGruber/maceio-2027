@@ -143,7 +143,7 @@
     const r = R.resumoDia(estado, eu, dia);
     const paraComecar = R.diasEntre(ctx.hoje, c.inicio);
     const titulo = antesDoInicio ? `Começa em ${plural(paraComecar, 'dia', 'dias')}`
-      : falta > 1 ? `Faltam ${falta} dias` : falta === 1 ? 'Falta 1 dia' : falta === 0 ? 'Chegou o dia!' : 'Maceió 2027';
+      : falta > 1 ? `Faltam <span data-conta="faltam">${falta}</span> dias` : falta === 1 ? 'Falta 1 dia' : falta === 0 ? 'Chegou o dia!' : 'Maceió 2027';
     const fracao = R.diasEntre(c.inicio, ctx.hoje) / Math.max(1, R.diasEntre(c.inicio, c.viagem));
     const editavel = R.podeEditar(estado, dia, ctx.hoje);
 
@@ -163,7 +163,7 @@
         ? `<div class="faixa linha"><span><b>Ontem ficou em ${deOntem} de ${R.PONTOS_DO_DIA}.</b> Fecha hoje à meia-noite.</span>${botao('dia', 'Completar', 'cheio', `data-dia="${ontem}"`)}</div>` : '';
     return `<div class="fundo-mar"><header class="topo"><div class="linha"><h1>${titulo}</h1>
           <button type="button" class="seta engrenagem" data-acao="ir" data-vista="ajustes" aria-label="${erroSinc ? 'Ajustes: a sincronização falhou' : 'Ajustes'}">${icone('ajustes', 24)}${erroSinc ? '<i class="ponto"></i>' : ''}</button></div>
-        <div class="linha"><p>${diaExtenso(ctx.hoje)}</p>${editavel ? `<p class="pilula">${dia === ctx.hoje ? 'Hoje' : 'Ontem'}: ${r.pontos} de ${R.PONTOS_DO_DIA} pts</p>` : ''}</div>
+        <div class="linha"><p>${diaExtenso(ctx.hoje)}</p>${editavel ? `<p class="pilula">${dia === ctx.hoje ? 'Hoje' : 'Ontem'}: <span data-conta="pontos-${dia}">${r.pontos}</span> de ${R.PONTOS_DO_DIA} pts</p>` : ''}</div>
         <p class="frase">${frasePlacar(estado, placar, acabou, eu, ctx.hoje)}</p></header>
       ${D.cena({ ...placar, fracao, nomes: { p1: nomeDe(estado, 'p1'), p2: nomeDe(estado, 'p2') }, viagem: diaMes(c.viagem) })}</div>
       <div class="conteudo">${faixaSinc(ctx)}${faixaFila(ctx)}
@@ -293,7 +293,7 @@
       if (d > ctx.hoje) return '<td><span class="pt depois" aria-hidden="true"></span></td>';
       const n = R.resumoDia(estado, x, d).pontos;
       return `<td><span class="pt ${n ? x : 'zero'}">${n}</span></td>`;
-    }).join('')}<td class="soma">${R.pontosDaSemana(estado, x, seg, ctx.hoje)}</td></tr>`;
+    }).join('')}<td class="soma" data-conta="semana-${x}">${R.pontosDaSemana(estado, x, seg, ctx.hoje)}</td></tr>`;
     return `<div class="linha"><h2>Esta semana</h2><p class="mudo">${fecha}</p></div>
       <table class="semana"><thead><tr><td></td>${INICIAIS.map(([l, nome], i) => `<th scope="col" abbr="${nome}" ${dias[i] === ctx.hoje ? 'class="agora"' : ''}><span>${l}</span></th>`).join('')}<th scope="col">Total</th></tr></thead>
         <tbody>${linha('p1')}${linha('p2')}</tbody></table>`;
@@ -307,10 +307,10 @@
     // Uma barra embaixo da outra, saindo do mesmo lugar: comparar comprimento fica direto.
     // O trilho inteiro é o máximo possível até hoje, então barra cheia quer dizer "não perdeu nenhum".
     const dias = R.diasValidos(estado, hoje).length;
-    const barra = (x, n, possivel) => `<div class="tira"><span role="img" aria-label="${nomes[x]}">${vela(x, 20)}</span><span class="trilha">${n ? `<i class="${x}" style="width:${Math.min(100, Math.round((n / possivel) * 100))}%"></i>` : ''}</span><b>${n}</b></div>`;
+    const barra = (x, n, possivel, campo) => `<div class="tira"><span role="img" aria-label="${nomes[x]}">${vela(x, 20)}</span><span class="trilha">${n ? `<i class="${x}" style="width:${Math.min(100, Math.round((n / possivel) * 100))}%"></i>` : ''}</span><b data-conta="origem-${campo}-${x}">${n}</b></div>`;
     const habito = (campo, rotulo, vale) => {
       const possivel = dias * R.PONTOS[campo];
-      return `<div class="habito"><p><b>${rotulo}</b><small>${vale}, ${possivel} ${possivel === 1 ? 'possível' : 'possíveis'} até hoje</small></p>${barra('p1', o.p1[campo], possivel)}${barra('p2', o.p2[campo], possivel)}</div>`;
+      return `<div class="habito"><p><b>${rotulo}</b><small>${vale}, ${possivel} ${possivel === 1 ? 'possível' : 'possíveis'} até hoje</small></p>${barra('p1', o.p1[campo], possivel, campo)}${barra('p2', o.p2[campo], possivel, campo)}</div>`;
     };
     return `<section class="bloco"><h2>De onde vieram os pontos</h2>
       <div class="origem">${habito('treino', 'Treino', '3 por dia')}${habito('agua', 'Água', '1 por dia')}${habito('sono', 'Sono', '1 por noite')}</div></section>`;
@@ -367,7 +367,7 @@
       ? `<p class="vencidas"><span>Semanas vencidas</span><b>${[`${nomes.p1} ${s.p1}`, `${nomes.p2} ${s.p2}`, s.empates ? plural(s.empates, 'empate', 'empates') : ''].filter(Boolean).join(' · ')}</b></p>`
       : `<p class="mudo">${acabou ? 'Nenhuma semana chegou a fechar.' : 'A primeira semana se decide no domingo à noite.'}</p>`;
     return `<header class="topo"><div class="linha"><h1>Placar</h1><p>${acabou ? 'Resultado final' : antesDoInicio ? `Começa em ${diaMes(c.inicio)}` : `Desde ${diaMes(c.inicio)}`}</p></div>
-        <div class="duelo">${lados.map((x) => `<div><p class="quem">${vela(x)}<span>${nomes[x]}</span></p><p class="total">${p[x]}</p></div>`).join('')}</div>
+        <div class="duelo">${lados.map((x) => `<div><p class="quem">${vela(x)}<span>${nomes[x]}</span></p><p class="total" data-conta="total-${x}">${p[x]}</p></div>`).join('')}</div>
         <div class="cabo" aria-hidden="true"><i class="p1" style="width:${puxa}%"></i><i class="p2"></i><b></b></div>
         <p class="veredito">${!soma && !acabou ? 'Quem marca o primeiro ponto?' : frasePlacar(estado, p, acabou, ctx.eu, ctx.hoje)}</p></header>${onda}
       <div class="conteudo placar">${faixaSinc(ctx)}

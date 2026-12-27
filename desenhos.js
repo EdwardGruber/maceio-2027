@@ -32,7 +32,8 @@
     p1 ? '<path fill="var(--p1)" d="M11.4 3v15H2.5q1-9 8.9-15z"/>' : ''}${
     p2 ? '<path fill="var(--p2)" d="M14.6 3v15h8.9q-1-9-8.9-15z"/><circle cx="18.3" cy="13.5" r="1.9" fill="#fff"/>' : ''}</svg>`;
 
-  const onda = '<svg class="onda" aria-hidden="true" viewBox="0 0 390 24" preserveAspectRatio="none"><path fill="var(--mar)" d="M0 0h390v10q-32.5 14-65 0t-65 0-65 0-65 0-65 0-65 0z"/></svg>';
+  /* A onda repete a cada 130: o desenho sobra uma repetição para a direita e desliza esse tanto, sem emenda (estilo.css, "mare"). */
+  const onda = '<svg class="onda" aria-hidden="true" viewBox="0 0 390 24" preserveAspectRatio="none"><path class="mare" fill="var(--mar)" d="M0 0h520v10q-32.5 14-65 0t-65 0-65 0-65 0-65 0-65 0-65 0-65 0z"/></svg>';
 
   /* ---------- a regata ----------
      Quem lidera vai na raia de cima e mais perto da praia; os dois avançam com o tempo de competição.
@@ -57,13 +58,14 @@
     const detalhe = pessoa === 'p1'
       ? '<path d="M60 112 65.5-10h2L63 112zM67-10l16 5-16 5z"/>'
       : '<path d="M60 112 65 0h2l-4 112z"/>';
+    // O grupo de fora leva a jangada ao lugar (e desliza quando o placar muda); o de dentro só balança no mar.
     return `<g class="barco" data-anima="barco-${pessoa}" data-transform="translate(${x.toFixed(1)}px, ${y}px) scale(0.78)">
-      <rect x="-40" y="115" width="32" height="4" rx="2" fill="#fff"/>${detalhe}
+      <rect class="rastro" x="-40" y="115" width="32" height="4" rx="2" fill="#fff"/><g class="balanco ${pessoa}">${detalhe}
       <path d="M9 112h82a5 5 0 0 1 0 10H9a5 5 0 0 1 0-10z"/>
       <path fill="var(--${pessoa})" d="M66 4l-4 100q-32 8-60-8Q20 40 66 4z"/>
       ${pessoa === 'p2' ? '<circle cx="50" cy="40" r="7" fill="#fff"/>' : ''}
       <text class="barco-nome" x="42" y="66" font-size="${tamanhoDoNome(curto)}" fill="${cor}">${esc(curto)}</text>
-      <text x="37" y="96" font-size="28" fill="${cor}">${pontos}</text></g>`;
+      <text x="37" y="96" font-size="28" fill="${cor}" data-conta="barco-${pessoa}">${pontos}</text></g></g>`;
   }
 
   function cena({ p1, p2, lider, fracao, nomes, viagem }) {
@@ -72,10 +74,11 @@
     const ordem = lider === 'p2' ? ['p2', 'p1'] : ['p1', 'p2']; // quem está na raia de cima é desenhado antes
     return `<svg class="cena" role="img" aria-label="${esc(`Corrida de jangadas até a praia: ${nomes.p1} com ${p1} pontos, ${nomes.p2} com ${p2} pontos`)}" viewBox="0 0 390 240">
       <path fill="#fff" d="M0 200h390v40H0z"/><path fill="var(--mar)" d="M0 0h390v212H0z"/>
-      <path fill="var(--raso)" d="M0 198q32.5-12 65 0t65 0 65 0 65 0 65 0 65 0v26q-32.5 14-65 0t-65 0-65 0-65 0-65 0-65 0z"/>
-      <path fill="#fff" d="M390 24Q322 48 312 112q-8 64-40 128h118zM22 96h30v4H22zM228 178h36v4h-36zM268 92h26v4h-26z"/>
+      <path class="mare lenta" fill="var(--raso)" d="M0 198q32.5-12 65 0t65 0 65 0 65 0 65 0 65 0 65 0 65 0v26q-32.5 14-65 0t-65 0-65 0-65 0-65 0-65 0-65 0-65 0z"/>
+      <path fill="#fff" d="M390 24Q322 48 312 112q-8 64-40 128h118z"/>
+      <path class="espuma" fill="#fff" d="M22 96h30v4H22z"/><path class="espuma" fill="#fff" d="M228 178h36v4h-36z"/><path class="espuma" fill="#fff" d="M268 92h26v4h-26z"/>
       <path d="M348 128q-5-30-1-56h5q-3 28 4 56z"/>
-      <path fill="#0B6E63" d="M350 73q-20-14-30 8 16-10 30-8zm0 0q-14-26-30-18 20 0 30 18zm0 0q2-26 16-32-8 16-16 32zm0 0q18-20 36-14-18 2-36 14zm0 0q22-6 32 14-14-12-32-14z"/>
+      <path class="palma" fill="#0B6E63" d="M350 73q-20-14-30 8 16-10 30-8zm0 0q-14-26-30-18 20 0 30 18zm0 0q2-26 16-32-8 16-16 32zm0 0q18-20 36-14-18 2-36 14zm0 0q22-6 32 14-14-12-32-14z"/>
       <text class="cena-lugar" x="382" y="158" text-anchor="end">Maceió</text>
       <text class="cena-data" x="382" y="174" text-anchor="end">${esc(viagem)}</text>
       ${ordem.map((p) => barcos[p]).join('')}</svg>`;
