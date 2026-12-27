@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const R = Regras;
-  const VERSAO = '1.7';
+  const VERSAO = '1.8';
   const CHAVE = 'maceio2027:v1';
   const ID_BACKUP = 'maceio-2027';
   const LIMITE_AGUA = 10000;
@@ -421,9 +421,16 @@
         concluir();
       });
     },
-    'aceitar-meta': () => confirmar('Aceitar esta meta?', 'Ela fica fixa até o fim da competição.', 'Aceitar', () => {
+    'aceitar-meta': () => confirmar('Aceitar esta meta?', 'Ela passa a ser a sua meta. Dá para trocar até abrir a foto do depois.', 'Aceitar', () => {
       const { meta } = minhaSituacao();
       if (meta) { gravar('escolhas', { id: banco.eu, pessoa: banco.eu, meta: meta.id }); concluir(); }
+    }),
+    'trocar-meta': () => confirmar('Trocar de meta?', 'O aceite é desfeito. A imagem continua aqui: você aceita de novo ou pede outra.', 'Trocar', () => {
+      const { escolha } = minhaSituacao();
+      if (!escolha || R.liberaDepois(banco.estado, hoje())) return;
+      gravar('escolhas', { ...escolha, excluido: true });
+      Object.assign(ui, { angulo: 'frente', comparar: 'antes-meta' });
+      concluir();
     }),
     votar: (el) => confirmar(`Votar em ${Telas.nomeDe(banco.estado, el.dataset.voto)}?`, 'O voto não pode ser mudado.', 'Votar', () => {
       if (R.vivo(banco.estado, 'votos', banco.eu)) return;

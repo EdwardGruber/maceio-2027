@@ -465,8 +465,11 @@
         ${noGemini('frente', 'Enviar a meta')}</details>
         ${elo('abrir', 'Mudar o que a meta deve mostrar', 'data-form="outra-meta"')}<br>${elo('abrir', 'Trocar a foto de frente', 'data-form="antes"')}</section>`;
     } else if (s.meta && !s.escolha) {
-      html += `<section class="bloco"><h2>Essa é a sua meta?</h2><p>Se aceitar, ela fica fixa até o fim. Se não gostou, peça outra e diga o que mudar.</p>
+      html += `<section class="bloco"><h2>Essa é a sua meta?</h2><p>Se não gostou, peça outra e diga o que mudar. Depois de aceitar, ainda dá para trocar até ${diaMes(R.somaDias(c.viagem, -7))}.</p>
         <div class="dois">${botao('aceitar-meta', 'Aceitar esta meta', 'cheio')}${botao('abrir', 'Pedir outra', 'contorno', 'data-form="outra-meta"')}</div></section>`;
+    } else if (s.escolha && !R.liberaDepois(estado, ctx.hoje)) {
+      // Aceitar não prende: quem aceitou sem querer, ou mudou de ideia, volta à pergunta e pode pedir outra.
+      html += `<section class="bloco linha"><p>Meta aceita.</p>${elo('trocar-meta', 'Trocar de meta')}</section>`;
     }
     html += metasDosAngulos(ctx, s) + outrosAngulos(ctx, s, 'antes');
     if (R.liberaDepois(estado, ctx.hoje)) {

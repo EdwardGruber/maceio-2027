@@ -222,6 +222,27 @@ test('meta de lado entra mesmo com a de frente já aceita, e fecha quando o depo
   assert.doesNotMatch(meu(e, { hoje: '2027-07-05' }), envia('lado'));
 });
 
+test('meta aceita: quem aceitou pode trocar até abrir o depois, e a outra pessoa não troca por ela', () => {
+  const e = comMeta();
+  assert.match(meu(e), /data-acao="aceitar-meta"/);
+  assert.doesNotMatch(meu(e), /data-acao="trocar-meta"/);
+  e.escolhas.p1 = { id: 'p1', pessoa: 'p1', meta: 'p1|5', atualizadoEm: 1 };
+  assert.doesNotMatch(meu(e), /data-acao="aceitar-meta"/);
+  assert.match(meu(e), /data-acao="trocar-meta"/);
+  assert.doesNotMatch(meu(e, { hoje: '2027-07-05' }), /data-acao="trocar-meta"/, 'com o depois aberto, a meta não muda mais');
+  assert.doesNotMatch(T.corpo(ctx(e, { eu: 'p2', ui: { corpoDe: 'p1' } })), /data-acao="(trocar|aceitar)-meta"/);
+});
+
+test('aceite desfeito: volta a pergunta, com aceitar e pedir outra', () => {
+  const e = comMeta();
+  e.escolhas.p1 = { id: 'p1', pessoa: 'p1', meta: 'p1|5', excluido: true, atualizadoEm: 2 };
+  const html = meu(e);
+  assert.match(html, /data-acao="aceitar-meta"/);
+  assert.match(html, /data-form="outra-meta"/);
+  assert.match(html, /data-foto="meta-aaaaaaaa"/);
+  assert.doesNotMatch(html, /data-acao="trocar-meta"/);
+});
+
 test('na aba de lado, compara antes, meta e depois daquele lado; a outra pessoa também vê', () => {
   const e = comMeta();
   ['antes', 'meta', 'depois'].forEach((m) => foto(e, 'p1', m, 'lado'));

@@ -104,7 +104,7 @@ Na primeira vez, cada aparelho conecta com URL e chave e diz qual das duas pesso
 1. A pessoa escolhe o objetivo (definir, ganhar massa, perder gordura ou manter e melhorar postura), confirma que é maior de idade e que aceita o envio da foto ao Google, e tira a foto "antes": corpo inteiro, de frente, roupa de treino mais justa, fundo liso, boa luz.
 2. A foto entra na fila. A tela diz que falta rodar o gerador no PC.
 3. No PC, o gerador baixa a foto, monta o prompt e chama o `agy` com a foto como referência.
-4. A meta aparece no app. A pessoa aceita ou pede outra, com uma observação curta ("menos músculo"). Aceita, ela fica fixa até o fim.
+4. A meta aparece no app. A pessoa aceita ou pede outra, com uma observação curta ("menos músculo"). Aceita, ela vale até a pessoa trocar: "Trocar de meta" desfaz o aceite e volta à pergunta. A troca fecha quando abre a foto do depois.
 
 **O prompt** usa objetivo, altura, peso e meses até a viagem para dosar a mudança. Fixos: mesma pessoa, rosto, cabelo, tom de pele, altura, pose, enquadramento, fundo e luz; mesma roupa, inteira no lugar; resultado natural e saudável para aquele prazo; nada de corpo de fisiculturista nem magreza extrema.
 
